@@ -51,3 +51,11 @@ If this extraction doesn't happen first, the wireframe will end up duplicating g
 - Typing in any geometry field updates the 2D preview within ~150-250ms, with no visible network lag.
 - The existing "Generate Assembly" button and STL viewer behave identically to today.
 - Preview and final STL agree on hole/channel positions for at least one test parameter set (sanity check that the extracted coordinate functions match what Build123d actually builds).
+
+## Implemented Enhancements (2026-06-26)
+
+- **3D Viewer Integration**: Instead of a separate Canvas/SVG panel, the live 2D wireframe is rendered directly into the Three.js scene using `THREE.LineSegments`. A new "Toggle All 3D Parts" checkbox allows the user to easily hide the generated STLs to inspect the wireframe.
+- **Current Collector Alignment**: Fixed an issue where the wireframe for current collectors was incorrectly offset by the tab length. The wireframes are now perfectly aligned to the right-hand bounding edge (plate edge) regardless of the tab size.
+- **Exploded View Integration**: The wireframe layers perfectly respect the `explode-slider` Z-axis offsets, allowing users to peel apart the 2D wireframe layers exactly like the 3D meshes.
+- **Interactive Glow Highlighting**: Form inputs trigger a glowing, pulsating animation on the associated wireframe geometries (e.g. hovering `electrode_x` causes the active area rectangle to glow white).
+- **Floating 2D Labels**: Each wireframe layer receives an absolute-positioned HTML `div` label that projects its 3D world coordinates to the 2D screen, keeping the parts visually identifiable. Labels gracefully fade out when the explode slider is collapsed to prevent text overlap.

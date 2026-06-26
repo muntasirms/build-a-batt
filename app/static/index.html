@@ -536,11 +536,13 @@
         <button type="submit" id="generate-btn">Generate Assembly</button>
     </form>
 
-    <div id="parts-list" style="display: none; margin-top: 30px;">
-        <h3 style="border-bottom: 1px solid #555; padding-bottom: 10px;">Assembly View</h3>
+    <div id="explode-control" style="margin-top: 30px;">
         <label style="color: white; font-weight: bold;">Explode Z-Axis: <span id="explode-val">0</span>mm</label>
         <input type="range" id="explode-slider" min="0" max="150" value="0">
-        
+    </div>
+
+    <div id="parts-list" style="display: none; margin-top: 20px;">
+        <h3 style="border-bottom: 1px solid #555; padding-bottom: 10px;">Assembly View</h3>
         <div class="checkbox-list" id="checkbox-container"></div>
         
         <button type="button" id="download-btn" style="background: #222; border: 1px solid var(--accent-green); margin-top: 20px; padding: 12px; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%;">Download STL, STEP & DXF Files</button>
@@ -664,7 +666,20 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth - 380, window.innerHeight);
+    document.getElementById('viewer').style.position = 'relative'; // Ensure relative for absolute labels
     document.getElementById('viewer').appendChild(renderer.domElement);
+    
+    // Labels container
+    const labelsContainer = document.createElement('div');
+    labelsContainer.id = 'labels-container';
+    labelsContainer.style.position = 'absolute';
+    labelsContainer.style.top = '0';
+    labelsContainer.style.left = '0';
+    labelsContainer.style.width = '100%';
+    labelsContainer.style.height = '100%';
+    labelsContainer.style.pointerEvents = 'none';
+    labelsContainer.style.overflow = 'hidden';
+    document.getElementById('viewer').appendChild(labelsContainer);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
 
@@ -674,13 +689,90 @@
         renderer.setSize(window.innerWidth - 380, window.innerHeight);
     });
 
+    let loadedMeshes = [];
+    let currentSession = null;
+    let wireframes = [];
+    const wireframeGroup = new THREE.Group();
+    scene.add(wireframeGroup);
+
+    let highlightedTag = null;
+
     function animate() {
         requestAnimationFrame(animate);
         controls.update();
+
+        // Highlight logic
+        const time = Date.now() * 0.005;
+        const pulse = (Math.sin(time) + 1) / 2; // 0 to 1
+        
+        wireframeGroup.traverse(child => {
+            if (child.isLine || child.isLineSegments) {
+                if (highlightedTag && matchesTag(child.userData.tag, highlightedTag)) {
+                    child.material.color.setHex(0xffffff); // Glow white
+                    child.material.opacity = 0.4 + pulse * 0.6;
+                    child.material.transparent = true;
+                } else {
+                    child.material.color.setHex(child.userData.originalColor || 0xffffff);
+                    child.material.opacity = 1.0;
+                    child.material.transparent = false;
+                }
+            }
+        });
+        
+        // Label logic
+        const sliderVal = parseFloat(document.getElementById('explode-slider')?.value) || 0;
+        wireframes.forEach((wf) => {
+            if (!wf.userData.labelDiv) {
+                const div = document.createElement('div');
+                div.style.position = 'absolute';
+                div.style.color = wf.userData.colorHex;
+                div.style.fontWeight = 'bold';
+                div.style.textShadow = '1px 1px 2px black';
+                div.style.fontFamily = 'sans-serif';
+                div.style.fontSize = '12px';
+                div.innerText = wf.userData.name;
+                document.getElementById('labels-container').appendChild(div);
+                wf.userData.labelDiv = div;
+            }
+            if (sliderVal < 5) {
+                wf.userData.labelDiv.style.display = 'none';
+            } else {
+                wf.userData.labelDiv.style.display = 'block';
+                // Project to screen using plate_x max corner
+                const vec = new THREE.Vector3(wf.userData.layout.plate_x/2 + 20, 0, 0); 
+                vec.applyMatrix4(wf.matrixWorld);
+                vec.project(camera);
+                const cw = renderer.domElement.clientWidth;
+                const ch = renderer.domElement.clientHeight;
+                const x = (vec.x * 0.5 + 0.5) * cw;
+                const y = (vec.y * -0.5 + 0.5) * ch;
+                // Only show if it's on screen
+                if (vec.z < 1 && x > 0 && x < cw && y > 0 && y < ch) {
+                    wf.userData.labelDiv.style.left = x + 'px';
+                    wf.userData.labelDiv.style.top = y + 'px';
+                } else {
+                    wf.userData.labelDiv.style.display = 'none';
+                }
+            }
+        });
+
         renderer.render(scene, camera);
     }
+    
+    function matchesTag(tag, inputId) {
+        if (!tag || !inputId) return false;
+        if (tag === 'plate' && (inputId === 'plate_x' || inputId === 'plate_y' || inputId.includes('offset'))) return true;
+        if (tag === 'tab' && inputId.includes('tab')) return true;
+        if (tag === 'bolts' && (inputId === 'bolt_diameter' || inputId === 'bolts_per_side')) return true;
+        if (tag === 'ports' && (inputId === 'liquid_port_diameter' || inputId === 'port_inset_ratio' || inputId === 'grommet_outer_diameter' || inputId.includes('port_bore'))) return true;
+        if (tag === 'electrode' && (inputId === 'electrode_x' || inputId === 'electrode_y')) return true;
+        if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine') || inputId.includes('tiled'))) return true;
+        if (tag === 'trunks' && inputId.includes('manifold')) return true;
+        return false;
+    }
+    
     animate();
-
+    
     const assemblySequence = [
         { id: 'ep_1',  file: 'end_plate.stl',   name: 'End Plate (Bottom)', colorHex: '#757575', colorNum: 0x757575 },
         { id: 'ecc_1', file: 'endplate_cc.stl',  name: 'Endplate CC',        colorHex: '#D4AF37', colorNum: 0xD4AF37 },
@@ -700,12 +792,6 @@
         { id: 'ep_2',  file: 'end_plate.stl',    name: 'End Plate (Top)',    colorHex: '#757575', colorNum: 0x757575 }
     ];
 
-    let loadedMeshes = [];
-    let currentSession = null;
-    let wireframes = [];
-    const wireframeGroup = new THREE.Group();
-    scene.add(wireframeGroup);
-
     function getPayload() {
         const inputs = document.querySelectorAll('#param-form input, #param-form select');
         const payload = {};
@@ -720,16 +806,17 @@
 
     function shiftPt(x, y, layout) { return [x - layout.plate_x/2, y - layout.plate_y/2]; }
     
-    function drawRect(cx, cy, w, h, color, layout) {
+    function drawRect(cx, cy, w, h, color, layout, tag="") {
         const geo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h));
         const mat = new THREE.LineBasicMaterial({ color: color });
         const mesh = new THREE.LineSegments(geo, mat);
         const [sx, sy] = shiftPt(cx, cy, layout);
         mesh.position.set(sx, sy, 0);
+        mesh.userData = { tag, originalColor: color };
         return mesh;
     }
 
-    function drawCircle(cx, cy, r, color, layout) {
+    function drawCircle(cx, cy, r, color, layout, tag="") {
         const curve = new THREE.EllipseCurve(0,0, r, r, 0, 2*Math.PI, false, 0);
         const pts = curve.getPoints(32);
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -737,10 +824,11 @@
         const mesh = new THREE.Line(geo, mat);
         const [sx, sy] = shiftPt(cx, cy, layout);
         mesh.position.set(sx, sy, 0);
+        mesh.userData = { tag, originalColor: color };
         return mesh;
     }
 
-    function drawPolygon(points, color, layout, closed=true) {
+    function drawPolygon(points, color, layout, closed=true, tag="") {
         const pts = points.map(p => {
             const [sx, sy] = shiftPt(p[0], p[1], layout);
             return new THREE.Vector3(sx, sy, 0);
@@ -748,7 +836,9 @@
         if (closed && pts.length > 0) pts.push(pts[0]);
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
         const mat = new THREE.LineBasicMaterial({ color: color });
-        return new THREE.Line(geo, mat);
+        const mesh = new THREE.Line(geo, mat);
+        mesh.userData = { tag, originalColor: color };
+        return mesh;
     }
 
     async function updateWireframe() {
@@ -758,6 +848,7 @@
             if (!res.ok) return;
             const layout = await res.json();
             
+            document.getElementById('labels-container').innerHTML = '';
             while(wireframeGroup.children.length > 0) wireframeGroup.remove(wireframeGroup.children[0]);
             wireframes = [];
             
@@ -781,33 +872,47 @@
                 
                 const layerGroup = new THREE.Group();
                 layerGroup.userData.baseZ = baseZ;
+                layerGroup.userData.name = partInfo.name;
+                layerGroup.userData.colorHex = partInfo.colorHex;
+                layerGroup.userData.layout = layout; // Stored for projection
                 layerGroup.position.z = baseZ + (index * sliderVal);
                 
-                layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x, layout.plate_y, partInfo.colorNum, layout));
-                layout.bolts.forEach(b => layerGroup.add(drawCircle(b[0], b[1], layout.bolt_dia/2, partInfo.colorNum, layout)));
+                layout.bolts.forEach(b => layerGroup.add(drawCircle(b[0], b[1], layout.bolt_dia/2, partInfo.colorNum, layout, 'bolts')));
                 
                 if (partInfo.id.startsWith('ff')) {
-                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, 0xff5555, layout)));
+                    layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x, layout.plate_y, partInfo.colorNum, layout, 'plate'));
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, 0xff5555, layout, 'ports')));
                     const e = layout.electrode;
-                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, 0x55ff55, layout));
-                    layout.fingers.forEach(f => {
-                        if(f.type === 'rectangle' || f.type === 'clip_rect') layerGroup.add(drawRect(f.cx, f.cy, f.w, f.h, 0xffff55, layout));
-                        else if(f.type === 'polygon') layerGroup.add(drawPolygon(f.points, 0xffff55, layout, true));
-                        else if(f.type === 'circle') layerGroup.add(drawCircle(f.cx, f.cy, f.r, 0xffff55, layout));
-                    });
-                    layout.trunks.forEach(t => layerGroup.add(drawPolygon(t.points, 0x55ffff, layout, false)));
+                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, 0x55ff55, layout, 'electrode'));
+                    const processShape = (f) => {
+                        if(f.type === 'rectangle') layerGroup.add(drawRect(f.cx, f.cy, f.w, f.h, 0xffff55, layout, 'fingers'));
+                        else if(f.type === 'polygon') layerGroup.add(drawPolygon(f.points, 0xffff55, layout, true, 'fingers'));
+                        else if(f.type === 'circle') layerGroup.add(drawCircle(f.cx, f.cy, f.r, 0xffff55, layout, 'fingers'));
+                        else if(f.type === 'clip_rect') {
+                            if (f.shapes) f.shapes.forEach(processShape);
+                        }
+                    };
+                    layout.fingers.forEach(processShape);
+                    layout.trunks.forEach(t => layerGroup.add(drawPolygon(t.points, 0x55ffff, layout, false, 'trunks')));
                     if (partInfo.id === 'ff_2' || partInfo.id === 'ff_4') layerGroup.scale.y = -1;
                 } else if (partInfo.id.startsWith('ep')) {
-                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, partInfo.colorNum, layout)));
+                    layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x + layout.ep_offset_x, layout.plate_y + layout.ep_offset_y, partInfo.colorNum, layout, 'plate'));
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, partInfo.colorNum, layout, 'ports')));
                 } else if (partInfo.id.startsWith('g')) {
+                    layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x + layout.g_offset_x, layout.plate_y + layout.g_offset_y, partInfo.colorNum, layout, 'plate'));
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, partInfo.colorNum, layout, 'ports')));
                     const e = layout.electrode;
-                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, partInfo.colorNum, layout));
-                }
-                
-                if (partInfo.id.startsWith('ecc')) {
-                    const tabLength = parseFloat(document.getElementById('current_collector_tab_length').value) || 50.0;
-                    layerGroup.position.x = (tabLength / 2);
-                    if (partInfo.id === 'ecc_2') layerGroup.scale.y = -1;
+                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, partInfo.colorNum, layout, 'electrode'));
+                } else if (partInfo.id.startsWith('ecc') || partInfo.id.startsWith('bp')) {
+                    layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x + layout.cc_offset_x, layout.plate_y + layout.cc_offset_y, partInfo.colorNum, layout, 'plate'));
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.cc_port_dia/2, partInfo.colorNum, layout, 'ports')));
+                    
+                    if (partInfo.id.startsWith('ecc')) {
+                        const tab_cx = layout.plate_x + layout.cc_offset_x/2 + layout.cc_tab_length/2;
+                        const tab_cy = layout.plate_y/2 + layout.cc_tab_offset_y;
+                        layerGroup.add(drawRect(tab_cx, tab_cy, layout.cc_tab_length, layout.cc_tab_width, partInfo.colorNum, layout, 'tab'));
+                        if (partInfo.id === 'ecc_2') layerGroup.scale.y = -1;
+                    }
                 }
                 
                 if (partInfo.id === 'ep_1') layerGroup.rotation.x = Math.PI;
@@ -823,6 +928,12 @@
     let wfTimeout;
     document.querySelectorAll('#param-form input, #param-form select').forEach(el => {
         if (el.id === 'explode-slider') return;
+        
+        el.addEventListener('mouseenter', () => highlightedTag = el.id);
+        el.addEventListener('mouseleave', () => highlightedTag = document.activeElement && document.activeElement.closest('#param-form') ? document.activeElement.id : null);
+        el.addEventListener('focus', () => highlightedTag = el.id);
+        el.addEventListener('blur', () => highlightedTag = null);
+
         el.addEventListener('input', () => {
             clearTimeout(wfTimeout);
             wfTimeout = setTimeout(updateWireframe, 150);
@@ -855,7 +966,7 @@
                 await loadAssembly();
             }
         } catch (err) {
-            alert("Error generating geometry. Check console.");
+            alert("The geometry is invalid or this selected geometry has not been fully implemented yet.");
             console.error(err);
         } finally {
             document.getElementById('loading').style.display = 'none';

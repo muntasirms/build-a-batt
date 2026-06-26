@@ -67,9 +67,8 @@ class ManifoldPattern:
                 with Locations((item['cx'], item['cy'])):
                     Circle(item['r'])
             elif shape_type == 'polyline':
-                with BuildLine():
-                    Polyline(item['points'])
-                make_face()
+                # Deprecated, convert to polygon
+                Polygon(item['points'])
             elif shape_type == 'clip_rect':
                 with BuildSketch() as child_s:
                     self._render_layout(item['shapes'])
@@ -111,20 +110,20 @@ class StraightFingerPattern(ManifoldPattern):
         # INLET TRUNK
         in_tl, in_tr = (aa_x_min, dist_inlet_y), (aa_x_max, dist_inlet_y)
         in_br, in_bl = (aa_x_max, dist_inlet_y - manifold_min_width), (aa_x_min, dist_inlet_y - manifold_max_width)
-        layout.append({'type': 'polyline', 'points': [in_tl, in_tr, in_br, in_bl, in_tl]})
+        layout.append({'type': 'polygon', 'points': [in_tl, in_tr, in_br, in_bl]})
         
         t_upper, _ = _get_tangent_points(inlet_coords, port_radius, in_tl)
         _, t_lower = _get_tangent_points(inlet_coords, port_radius, in_bl)
-        layout.append({'type': 'polyline', 'points': [t_upper, in_tl, in_bl, t_lower, inlet_coords, t_upper]})
+        layout.append({'type': 'polygon', 'points': [t_upper, in_tl, in_bl, t_lower, inlet_coords]})
 
         # OUTLET TRUNK
         out_bl, out_br = (aa_x_min, dist_outlet_y), (aa_x_max, dist_outlet_y)
         out_tr, out_tl = (aa_x_max, dist_outlet_y + manifold_max_width), (aa_x_min, dist_outlet_y + manifold_min_width)
-        layout.append({'type': 'polyline', 'points': [out_bl, out_br, out_tr, out_tl, out_bl]})
+        layout.append({'type': 'polygon', 'points': [out_bl, out_br, out_tr, out_tl]})
 
         t_lower, _ = _get_tangent_points(outlet_coords, port_radius, out_br)
         _, t_upper = _get_tangent_points(outlet_coords, port_radius, out_tr)
-        layout.append({'type': 'polyline', 'points': [t_lower, out_br, out_tr, t_upper, outlet_coords, t_lower]})
+        layout.append({'type': 'polygon', 'points': [t_lower, out_br, out_tr, t_upper, outlet_coords]})
         
         return layout
 
@@ -238,6 +237,11 @@ class TiledUnitCellPattern(StraightFingerPattern):
         shapes = []
         for i in range(-2, num_tiles + 2):
             cy = start_y + unit_h/2 + i * step
+            
+            # Skip if completely outside the bounding clip rectangle
+            if cy + unit_h/2 < start_y or cy - unit_h/2 > start_y + h:
+                continue
+                
             if shape == 'circle':
                 shapes.append({'type': 'circle', 'cx': cx, 'cy': cy, 'r': unit_w / 2})
             elif shape == 'diamond':
