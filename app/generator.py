@@ -2,6 +2,7 @@ import math
 from typing import Tuple, List, Union, Literal
 from build123d import *
 from ocp_vscode import *
+from app.manifold_patterns import PATTERNS
 
 class FlowCellGenerator:
     """
@@ -22,6 +23,13 @@ class FlowCellGenerator:
         distribution_growth_rate: float = 0.05,
         rib_thickness: float = 1.0,
         distribution_pattern: str = "exp",
+        manifold_type: str = "straight",
+        serpentine_amplitude: float = 2.0,
+        serpentine_bends: int = 4,
+        tiled_shape: str = "diamond",
+        tiled_width: float = 3.0,
+        tiled_height: float = 3.0,
+        tiled_overlap: float = 0.5,
         liquid_port_diameter: float = 10.0,
         port_inset_ratio: float = 0.125,
         grommet_outer_diameter: float = 18.0,
@@ -63,6 +71,13 @@ class FlowCellGenerator:
         self.dist_rate = distribution_growth_rate
         self.rib_thickness = rib_thickness
         self.dist_pattern = distribution_pattern
+        self.manifold_type = manifold_type
+        self.serpentine_amplitude = serpentine_amplitude
+        self.serpentine_bends = serpentine_bends
+        self.tiled_shape = tiled_shape
+        self.tiled_width = tiled_width
+        self.tiled_height = tiled_height
+        self.tiled_overlap = tiled_overlap
         self.port_dia = liquid_port_diameter
         self.port_radius = liquid_port_diameter / 2
         self.port_inset = port_inset_ratio
@@ -112,19 +127,6 @@ class FlowCellGenerator:
     # ==========================================================================
     # HELPER METHODS
     # ==========================================================================
-
-    @staticmethod
-    def _get_tangent_points(circle_center, radius, target_point):
-        cx, cy = circle_center
-        px, py = target_point
-        dx, dy = px - cx, py - cy
-        dist = math.hypot(dx, dy)
-        if dist < radius: raise ValueError("Target point is inside the circle")
-        angle_to_p = math.atan2(dy, dx)
-        offset_angle = math.acos(radius / dist)
-        p1 = (cx + radius * math.cos(angle_to_p + offset_angle), cy + radius * math.sin(angle_to_p + offset_angle))
-        p2 = (cx + radius * math.cos(angle_to_p - offset_angle), cy + radius * math.sin(angle_to_p - offset_angle))
-        return p1, p2
 
     @staticmethod
     def _layout_rectangles(Ltotal, rect_width, growth="exp", rate=0.2, lead_margin=None, trail_margin=None, min_first_gap=2, max_gap=None):
@@ -195,48 +197,44 @@ class FlowCellGenerator:
         )
         gaps_descending = list(reversed(gaps_ascending))
 
+        pattern_cls = PATTERNS.get(self.manifold_type, PATTERNS["straight"])
+        pattern = pattern_cls()
+        pattern.validate(
+            rib_thickness=self.rib_thickness, 
+            serpentine_amplitude=self.serpentine_amplitude,
+            serpentine_bends=self.serpentine_bends,
+            distribution_length=self.dist_len,
+            tiled_shape=self.tiled_shape,
+            tiled_width=self.tiled_width,
+            tiled_height=self.tiled_height,
+            tiled_overlap=self.tiled_overlap
+        )
+
         with BuildSketch() as sketch:
-            current_x = aa_x_min
-            finger_h = (aa_y_min + 1.0) - dist_inlet_y
-            finger_cy = dist_inlet_y + finger_h/2
-            for width in gaps_ascending:
-                current_x += self.rib_thickness
-                cx = current_x + width/2
-                with Locations((cx, finger_cy)): Rectangle(width, finger_h)
-                current_x += width
-
-            current_x = aa_x_min
-            finger_h = dist_outlet_y - (aa_y_max - 1.0)
-            finger_cy = dist_outlet_y - finger_h/2
-            for width in gaps_descending:
-                current_x += self.rib_thickness
-                cx = current_x + width/2
-                with Locations((cx, finger_cy)): Rectangle(width, finger_h)
-                current_x += width
-
-            in_tl, in_tr = (aa_x_min, dist_inlet_y), (aa_x_max, dist_inlet_y)
-            in_br, in_bl = (aa_x_max, dist_inlet_y - self.manifold_min_width), (aa_x_min, dist_inlet_y - self.manifold_max_width)
-            with BuildLine(): Polyline([in_tl, in_tr, in_br, in_bl, in_tl])
-            make_face()
+            fingers = pattern.build_fingers(
+                gaps_ascending=gaps_ascending, gaps_descending=gaps_descending,
+                aa_x_min=aa_x_min, aa_x_max=aa_x_max,
+                aa_y_min=aa_y_min, aa_y_max=aa_y_max,
+                dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
+                rib_thickness=self.rib_thickness,
+                serpentine_amplitude=self.serpentine_amplitude,
+                serpentine_bends=self.serpentine_bends,
+                tiled_shape=self.tiled_shape,
+                tiled_width=self.tiled_width,
+                tiled_height=self.tiled_height,
+                tiled_overlap=self.tiled_overlap
+            )
+            add(fingers)
             
-            t_upper, _ = self._get_tangent_points(self.inlet_coords, self.port_radius, in_tl)
-            _, t_lower = self._get_tangent_points(self.inlet_coords, self.port_radius, in_bl)
-            with BuildLine(): 
-                Polyline([t_upper, in_tl, in_bl, t_lower])
-                Polyline([t_lower, self.inlet_coords, t_upper])
-            make_face()
-
-            out_bl, out_br = (aa_x_min, dist_outlet_y), (aa_x_max, dist_outlet_y)
-            out_tr, out_tl = (aa_x_max, dist_outlet_y + self.manifold_max_width), (aa_x_min, dist_outlet_y + self.manifold_min_width)
-            with BuildLine(): Polyline([out_bl, out_br, out_tr, out_tl, out_bl])
-            make_face()
-
-            t_lower, _ = self._get_tangent_points(self.outlet_coords, self.port_radius, out_br)
-            _, t_upper = self._get_tangent_points(self.outlet_coords, self.port_radius, out_tr)
-            with BuildLine():
-                Polyline([t_lower, out_br, out_tr, t_upper])
-                Polyline([t_upper, self.outlet_coords, t_lower])
-            make_face()
+            trunk = pattern.build_trunk(
+                aa_x_min=aa_x_min, aa_x_max=aa_x_max,
+                dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
+                manifold_min_width=self.manifold_min_width, manifold_max_width=self.manifold_max_width,
+                inlet_coords=self.inlet_coords, outlet_coords=self.outlet_coords,
+                port_radius=self.port_radius
+            )
+            add(trunk)
+            
         return sketch.sketch
 
     def _create_barb_fitting(self) -> Part:

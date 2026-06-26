@@ -26,6 +26,13 @@ class CellParameters(BaseModel):
     distribution_growth_rate: float = 0.05
     rib_thickness: float = 1.0
     distribution_pattern: str = "exp"
+    manifold_type: str = "straight"
+    serpentine_amplitude: float = 2.0
+    serpentine_bends: int = 4
+    tiled_shape: str = "diamond"
+    tiled_width: float = 3.0
+    tiled_height: float = 3.0
+    tiled_overlap: float = 0.5
     liquid_port_diameter: float = 10.0
     port_inset_ratio: float = 0.125
     grommet_outer_diameter: float = 18.0

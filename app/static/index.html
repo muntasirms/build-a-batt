@@ -202,6 +202,71 @@
 
                 <div class="form-group">
                     <div class="label-row">
+                        <label for="manifold_type">Manifold Pattern Type</label>
+                        <span class="info-badge" data-tip="The overall geometry of the manifold channels. Straight fingers are standard.">i</span>
+                    </div>
+                    <select id="manifold_type">
+                        <option value="straight" selected>Straight Fingers</option>
+                        <option value="serpentine">Serpentine</option>
+                        <option value="tiled">Tiled Unit Cells</option>
+                    </select>
+                </div>
+
+                <div id="serpentine-options" style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid var(--accent-green);">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="serpentine_amplitude">Serpentine Amplitude (mm)</label>
+                            <span class="info-badge" data-tip="The side-to-side amplitude of the serpentine path. Must not exceed rib thickness significantly.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="serpentine_amplitude" value="2.0">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="serpentine_bends">Serpentine Bends</label>
+                            <span class="info-badge" data-tip="Number of zig-zag bends along the channel path.">i</span>
+                        </div>
+                        <input type="number" id="serpentine_bends" value="4">
+                    </div>
+                </div>
+
+                <div id="tiled-options" style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid var(--accent-green);">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="tiled_shape">Unit Cell Shape</label>
+                            <span class="info-badge" data-tip="The shape of the unit cell to repeat along the channel.">i</span>
+                        </div>
+                        <select id="tiled_shape">
+                            <option value="diamond" selected>Diamond</option>
+                            <option value="circle">Circle</option>
+                            <option value="droplet">Droplet</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="tiled_width">Unit Cell Width (mm)</label>
+                            <span class="info-badge" data-tip="The width of each repeating unit cell.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="tiled_width" value="3.0">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="tiled_height">Unit Cell Height (mm)</label>
+                            <span class="info-badge" data-tip="The length/height of each repeating unit cell along the flow direction.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="tiled_height" value="3.0">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="tiled_overlap">Unit Cell Overlap (mm)</label>
+                            <span class="info-badge" data-tip="How much adjacent unit cells overlap. Must be less than unit height to maintain forward spacing.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="tiled_overlap" value="0.5">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
                         <label for="manifold_wall_thickness">Wall Thickness (mm)</label>
                         <span class="info-badge" data-tip="Thickness of material left above and below the flow channels (the floor/ceiling). Set to 0 for fully open channels that punch through the entire plate thickness.">i</span>
                     </div>
@@ -545,6 +610,7 @@
                         el.dispatchEvent(new Event('change'));
                     } else {
                         el.value = value;
+                        el.dispatchEvent(new Event('change'));
                     }
                 }
             }
@@ -578,6 +644,11 @@
     // ── UI Toggle Logic ────────────────────────────────────────────────────────
     document.getElementById('use_hose_barbs').addEventListener('change', (e) => {
         document.getElementById('barb-options').style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    document.getElementById('manifold_type').addEventListener('change', (e) => {
+        document.getElementById('serpentine-options').style.display = e.target.value === 'serpentine' ? 'block' : 'none';
+        document.getElementById('tiled-options').style.display = e.target.value === 'tiled' ? 'block' : 'none';
     });
 
     // ── Three.js Setup ─────────────────────────────────────────────────────────
