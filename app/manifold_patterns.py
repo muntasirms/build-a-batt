@@ -25,21 +25,57 @@ class ManifoldPattern:
         """Validate if the pattern can be drawn with given parameters."""
         pass
         
-    def build_fingers(self, gaps_ascending: List[float], gaps_descending: List[float], 
-                      aa_x_min: float, aa_x_max: float, 
-                      aa_y_min: float, aa_y_max: float,
-                      dist_inlet_y: float, dist_outlet_y: float,
-                      rib_thickness: float, **kwargs) -> Sketch:
-        """Build the flow channels between the manifold and the active area."""
+    def get_fingers_layout(self, gaps_ascending: List[float], gaps_descending: List[float], 
+                           aa_x_min: float, aa_x_max: float, 
+                           aa_y_min: float, aa_y_max: float,
+                           dist_inlet_y: float, dist_outlet_y: float,
+                           rib_thickness: float, **kwargs) -> List[dict]:
+        """Return coordinate layout for the flow channels."""
         raise NotImplementedError
         
-    def build_trunk(self, aa_x_min: float, aa_x_max: float, 
-                    dist_inlet_y: float, dist_outlet_y: float,
-                    manifold_min_width: float, manifold_max_width: float,
-                    inlet_coords: Tuple[float, float], outlet_coords: Tuple[float, float],
-                    port_radius: float, **kwargs) -> Sketch:
-        """Build the manifold trunks connecting ports to fingers."""
+    def get_trunk_layout(self, aa_x_min: float, aa_x_max: float, 
+                         dist_inlet_y: float, dist_outlet_y: float,
+                         manifold_min_width: float, manifold_max_width: float,
+                         inlet_coords: Tuple[float, float], outlet_coords: Tuple[float, float],
+                         port_radius: float, **kwargs) -> List[dict]:
+        """Return coordinate layout for the manifold trunks."""
         raise NotImplementedError
+
+    def build_fingers(self, **kwargs) -> Sketch:
+        """Build the flow channels sketch from the layout."""
+        layout = self.get_fingers_layout(**kwargs)
+        with BuildSketch() as sketch:
+            self._render_layout(layout)
+        return sketch.sketch
+        
+    def build_trunk(self, **kwargs) -> Sketch:
+        """Build the manifold trunks sketch from the layout."""
+        layout = self.get_trunk_layout(**kwargs)
+        with BuildSketch() as sketch:
+            self._render_layout(layout)
+        return sketch.sketch
+
+    def _render_layout(self, layout: List[dict]):
+        for item in layout:
+            shape_type = item['type']
+            if shape_type == 'rectangle':
+                with Locations((item['cx'], item['cy'])):
+                    Rectangle(item['w'], item['h'])
+            elif shape_type == 'polygon':
+                Polygon(item['points'])
+            elif shape_type == 'circle':
+                with Locations((item['cx'], item['cy'])):
+                    Circle(item['r'])
+            elif shape_type == 'polyline':
+                with BuildLine():
+                    Polyline(item['points'])
+                make_face()
+            elif shape_type == 'clip_rect':
+                with BuildSketch() as child_s:
+                    self._render_layout(item['shapes'])
+                    with Locations((item['cx'], item['cy'])):
+                        Rectangle(item['w'], item['h'], mode=Mode.INTERSECT)
+                add(child_s.sketch)
 
 
 class StraightFingerPattern(ManifoldPattern):
@@ -47,57 +83,50 @@ class StraightFingerPattern(ManifoldPattern):
     def get_name(cls) -> str:
         return "straight"
         
-    def build_fingers(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> Sketch:
-        with BuildSketch() as sketch:
-            # INLET FINGERS
-            current_x = aa_x_min
-            finger_h = (aa_y_min + 1.0) - dist_inlet_y
-            finger_cy = dist_inlet_y + finger_h/2
-            for width in gaps_ascending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                with Locations((cx, finger_cy)): Rectangle(width, finger_h)
-                current_x += width
+    def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
+        layout = []
+        # INLET FINGERS
+        current_x = aa_x_min
+        finger_h = (aa_y_min + 1.0) - dist_inlet_y
+        finger_cy = dist_inlet_y + finger_h/2
+        for width in gaps_ascending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append({'type': 'rectangle', 'cx': cx, 'cy': finger_cy, 'w': width, 'h': finger_h})
+            current_x += width
 
-            # OUTLET FINGERS
-            current_x = aa_x_min
-            finger_h = dist_outlet_y - (aa_y_max - 1.0)
-            finger_cy = dist_outlet_y - finger_h/2
-            for width in gaps_descending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                with Locations((cx, finger_cy)): Rectangle(width, finger_h)
-                current_x += width
-        return sketch.sketch
+        # OUTLET FINGERS
+        current_x = aa_x_min
+        finger_h = dist_outlet_y - (aa_y_max - 1.0)
+        finger_cy = dist_outlet_y - finger_h/2
+        for width in gaps_descending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append({'type': 'rectangle', 'cx': cx, 'cy': finger_cy, 'w': width, 'h': finger_h})
+            current_x += width
+        return layout
 
-    def build_trunk(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs) -> Sketch:
-        with BuildSketch() as sketch:
-            # INLET TRUNK
-            in_tl, in_tr = (aa_x_min, dist_inlet_y), (aa_x_max, dist_inlet_y)
-            in_br, in_bl = (aa_x_max, dist_inlet_y - manifold_min_width), (aa_x_min, dist_inlet_y - manifold_max_width)
-            with BuildLine(): Polyline([in_tl, in_tr, in_br, in_bl, in_tl])
-            make_face()
-            
-            t_upper, _ = _get_tangent_points(inlet_coords, port_radius, in_tl)
-            _, t_lower = _get_tangent_points(inlet_coords, port_radius, in_bl)
-            with BuildLine(): 
-                Polyline([t_upper, in_tl, in_bl, t_lower])
-                Polyline([t_lower, inlet_coords, t_upper])
-            make_face()
+    def get_trunk_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs) -> List[dict]:
+        layout = []
+        # INLET TRUNK
+        in_tl, in_tr = (aa_x_min, dist_inlet_y), (aa_x_max, dist_inlet_y)
+        in_br, in_bl = (aa_x_max, dist_inlet_y - manifold_min_width), (aa_x_min, dist_inlet_y - manifold_max_width)
+        layout.append({'type': 'polyline', 'points': [in_tl, in_tr, in_br, in_bl, in_tl]})
+        
+        t_upper, _ = _get_tangent_points(inlet_coords, port_radius, in_tl)
+        _, t_lower = _get_tangent_points(inlet_coords, port_radius, in_bl)
+        layout.append({'type': 'polyline', 'points': [t_upper, in_tl, in_bl, t_lower, inlet_coords, t_upper]})
 
-            # OUTLET TRUNK
-            out_bl, out_br = (aa_x_min, dist_outlet_y), (aa_x_max, dist_outlet_y)
-            out_tr, out_tl = (aa_x_max, dist_outlet_y + manifold_max_width), (aa_x_min, dist_outlet_y + manifold_min_width)
-            with BuildLine(): Polyline([out_bl, out_br, out_tr, out_tl, out_bl])
-            make_face()
+        # OUTLET TRUNK
+        out_bl, out_br = (aa_x_min, dist_outlet_y), (aa_x_max, dist_outlet_y)
+        out_tr, out_tl = (aa_x_max, dist_outlet_y + manifold_max_width), (aa_x_min, dist_outlet_y + manifold_min_width)
+        layout.append({'type': 'polyline', 'points': [out_bl, out_br, out_tr, out_tl, out_bl]})
 
-            t_lower, _ = _get_tangent_points(outlet_coords, port_radius, out_br)
-            _, t_upper = _get_tangent_points(outlet_coords, port_radius, out_tr)
-            with BuildLine():
-                Polyline([t_lower, out_br, out_tr, t_upper])
-                Polyline([t_upper, outlet_coords, t_lower])
-            make_face()
-        return sketch.sketch
+        t_lower, _ = _get_tangent_points(outlet_coords, port_radius, out_br)
+        _, t_upper = _get_tangent_points(outlet_coords, port_radius, out_tr)
+        layout.append({'type': 'polyline', 'points': [t_lower, out_br, out_tr, t_upper, outlet_coords, t_lower]})
+        
+        return layout
 
 
 class SerpentineFingerPattern(StraightFingerPattern):
@@ -111,35 +140,35 @@ class SerpentineFingerPattern(StraightFingerPattern):
         if amp > rib * 1.5:
             raise ValueError("Serpentine amplitude too large compared to rib thickness (may intersect).")
             
-    def build_fingers(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> Sketch:
+    def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         amp = kwargs.get('serpentine_amplitude', 2.0)
         bends = kwargs.get('serpentine_bends', 4)
         
-        with BuildSketch() as sketch:
-            # INLET FINGERS
-            current_x = aa_x_min
-            finger_h = (aa_y_min + 1.0) - dist_inlet_y
-            for width in gaps_ascending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                self._draw_serpentine(cx, dist_inlet_y, finger_h, width, amp, bends)
-                current_x += width
+        layout = []
+        # INLET FINGERS
+        current_x = aa_x_min
+        finger_h = (aa_y_min + 1.0) - dist_inlet_y
+        for width in gaps_ascending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append(self._draw_serpentine(cx, dist_inlet_y, finger_h, width, amp, bends))
+            current_x += width
 
-            # OUTLET FINGERS
-            current_x = aa_x_min
-            finger_h = dist_outlet_y - (aa_y_max - 1.0)
-            start_y = aa_y_max - 1.0
-            for width in gaps_descending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                self._draw_serpentine(cx, start_y, finger_h, width, amp, bends)
-                current_x += width
-        return sketch.sketch
-        
-    def _draw_serpentine(self, cx, start_y, h, width, amp, bends):
+        # OUTLET FINGERS
+        current_x = aa_x_min
+        finger_h = dist_outlet_y - (aa_y_max - 1.0)
+        start_y = aa_y_max - 1.0
+        for width in gaps_descending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append(self._draw_serpentine(cx, start_y, finger_h, width, amp, bends))
+            current_x += width
+            
+        return layout
+
+    def _draw_serpentine(self, cx, start_y, h, width, amp, bends) -> dict:
         if bends == 0 or amp == 0:
-            with Locations((cx, start_y + h/2)): Rectangle(width, h)
-            return
+            return {'type': 'rectangle', 'cx': cx, 'cy': start_y + h/2, 'w': width, 'h': h}
 
         pts_left = []
         pts_right = []
@@ -159,8 +188,7 @@ class SerpentineFingerPattern(StraightFingerPattern):
         
         pts_right.reverse()
         poly_pts = pts_left + pts_right + [pts_left[0]]
-        
-        Polygon(poly_pts)
+        return {'type': 'polygon', 'points': poly_pts}
 
 
 class TiledUnitCellPattern(StraightFingerPattern):
@@ -174,73 +202,82 @@ class TiledUnitCellPattern(StraightFingerPattern):
         if overlap >= unit_h:
             raise ValueError("Tiled overlap cannot be greater than or equal to unit height.")
             
-    def build_fingers(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> Sketch:
+    def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         shape = kwargs.get('tiled_shape', 'diamond')
         unit_w = kwargs.get('tiled_width', 3.0)
         unit_h = kwargs.get('tiled_height', 3.0)
         overlap = kwargs.get('tiled_overlap', 0.5)
 
-        with BuildSketch() as sketch:
-            # INLET FINGERS
-            current_x = aa_x_min
-            finger_h = (aa_y_min + 1.0) - dist_inlet_y
-            for width in gaps_ascending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                self._draw_tiles(cx, dist_inlet_y, finger_h, unit_w, unit_h, overlap, shape, direction=1)
-                current_x += width
+        layout = []
+        # INLET FINGERS
+        current_x = aa_x_min
+        finger_h = (aa_y_min + 1.0) - dist_inlet_y
+        for width in gaps_ascending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append(self._draw_tiles(cx, dist_inlet_y, finger_h, unit_w, unit_h, overlap, shape, direction=1))
+            current_x += width
 
-            # OUTLET FINGERS
-            current_x = aa_x_min
-            finger_h = dist_outlet_y - (aa_y_max - 1.0)
-            start_y = aa_y_max - 1.0
-            for width in gaps_descending:
-                current_x += rib_thickness
-                cx = current_x + width/2
-                self._draw_tiles(cx, start_y, finger_h, unit_w, unit_h, overlap, shape, direction=-1)
-                current_x += width
-                
-        return sketch.sketch
+        # OUTLET FINGERS
+        current_x = aa_x_min
+        finger_h = dist_outlet_y - (aa_y_max - 1.0)
+        start_y = aa_y_max - 1.0
+        for width in gaps_descending:
+            current_x += rib_thickness
+            cx = current_x + width/2
+            layout.append(self._draw_tiles(cx, start_y, finger_h, unit_w, unit_h, overlap, shape, direction=-1))
+            current_x += width
+            
+        return layout
 
-    def _draw_tiles(self, cx, start_y, h, unit_w, unit_h, overlap, shape, direction):
+    def _draw_tiles(self, cx, start_y, h, unit_w, unit_h, overlap, shape, direction) -> dict:
         step = unit_h - overlap
         if step <= 0: step = unit_h * 0.5 
         num_tiles = max(1, int(h / step) + 2)
         
-        with BuildSketch() as child_s:
-            for i in range(-2, num_tiles + 2):
-                cy = start_y + unit_h/2 + i * step
-                if shape == 'circle':
-                    with Locations((cx, cy)):
-                        Circle(unit_w / 2)
-                elif shape == 'diamond':
-                    Polygon([
-                        (cx, cy - unit_h/2),
-                        (cx + unit_w/2, cy),
-                        (cx, cy + unit_h/2),
-                        (cx - unit_w/2, cy)
-                    ])
-                elif shape == 'droplet':
-                    with BuildLine():
-                        r = unit_w/2
-                        if direction == 1:
-                            pt_top = (cx, cy + unit_h/2)
-                            p1 = (cx + r, cy - unit_h/2 + r)
-                            p2 = (cx - r, cy - unit_h/2 + r)
-                            CenterArc((cx, cy - unit_h/2 + r), r, 0, -180)
-                            Polyline([p2, pt_top, p1])
-                        else:
-                            pt_bot = (cx, cy - unit_h/2)
-                            p1 = (cx + r, cy + unit_h/2 - r)
-                            p2 = (cx - r, cy + unit_h/2 - r)
-                            CenterArc((cx, cy + unit_h/2 - r), r, 0, 180)
-                            Polyline([p2, pt_bot, p1])
-                    make_face()
-            
-            with Locations((cx, start_y + h/2)):
-                Rectangle(max(unit_w, 100) * 5, h, mode=Mode.INTERSECT)
-                
-        add(child_s.sketch)
+        shapes = []
+        for i in range(-2, num_tiles + 2):
+            cy = start_y + unit_h/2 + i * step
+            if shape == 'circle':
+                shapes.append({'type': 'circle', 'cx': cx, 'cy': cy, 'r': unit_w / 2})
+            elif shape == 'diamond':
+                shapes.append({'type': 'polygon', 'points': [
+                    (cx, cy - unit_h/2),
+                    (cx + unit_w/2, cy),
+                    (cx, cy + unit_h/2),
+                    (cx - unit_w/2, cy)
+                ]})
+            elif shape == 'droplet':
+                r = unit_w/2
+                if direction == 1:
+                    pt_top = (cx, cy + unit_h/2)
+                    p1 = (cx + r, cy - unit_h/2 + r)
+                    p2 = (cx - r, cy - unit_h/2 + r)
+                    # For wireframe approx, we can trace the droplet roughly as a polygon.
+                    # A polygon approximation of the bottom arc + triangle:
+                    arc_pts = []
+                    for ang in range(0, 181, 30): # -180 to 0 in math logic is arc from right to left bottom
+                        rad = math.radians(ang)
+                        arc_pts.append((cx + r * math.cos(rad), (cy - unit_h/2 + r) - r * math.sin(rad)))
+                    shapes.append({'type': 'polygon', 'points': [p2, pt_top, p1] + arc_pts})
+                else:
+                    pt_bot = (cx, cy - unit_h/2)
+                    p1 = (cx + r, cy + unit_h/2 - r)
+                    p2 = (cx - r, cy + unit_h/2 - r)
+                    arc_pts = []
+                    for ang in range(0, 181, 30): # top arc
+                        rad = math.radians(ang)
+                        arc_pts.append((cx + r * math.cos(rad), (cy + unit_h/2 - r) + r * math.sin(rad)))
+                    shapes.append({'type': 'polygon', 'points': [p2, pt_bot, p1] + list(reversed(arc_pts))})
+        
+        return {
+            'type': 'clip_rect',
+            'cx': cx,
+            'cy': start_y + h/2,
+            'w': max(unit_w, 100) * 5,
+            'h': h,
+            'shapes': shapes
+        }
 
 PATTERNS = {
     "straight": StraightFingerPattern,

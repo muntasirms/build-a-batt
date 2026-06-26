@@ -59,6 +59,15 @@ class CellParameters(BaseModel):
     barb_count: int = 3
     barb_base_fillet: float = 3.0
 
+@app.post("/wireframe")
+async def wireframe_layout(params: CellParameters):
+    try:
+        gen = FlowCellGenerator(**params.model_dump())
+        layout = gen.get_wireframe_layout()
+        return layout
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/generate")
 async def generate_cell(params: CellParameters):
     session_id = str(uuid.uuid4())

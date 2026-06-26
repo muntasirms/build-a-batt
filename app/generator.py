@@ -254,6 +254,67 @@ class FlowCellGenerator:
     # GEOMETRY GENERATORS
     # ==========================================================================
 
+    def get_wireframe_layout(self) -> dict:
+        aa_x_min, aa_x_max = (self.plate_x - self.electrode_x) / 2, (self.plate_x + self.electrode_x) / 2
+        aa_y_min, aa_y_max = (self.plate_y - self.electrode_y) / 2, (self.plate_y + self.electrode_y) / 2
+        dist_inlet_y, dist_outlet_y = aa_y_min - self.dist_len, aa_y_max + self.dist_len
+
+        _, _, _, gaps_ascending = self._layout_rectangles(
+            self.electrode_x, rect_width=self.rib_thickness, growth=self.dist_pattern, rate=self.dist_rate
+        )
+        gaps_descending = list(reversed(gaps_ascending))
+
+        pattern_cls = PATTERNS.get(self.manifold_type, PATTERNS["straight"])
+        pattern = pattern_cls()
+        pattern.validate(
+            rib_thickness=self.rib_thickness, 
+            serpentine_amplitude=self.serpentine_amplitude,
+            serpentine_bends=self.serpentine_bends,
+            distribution_length=self.dist_len,
+            tiled_shape=self.tiled_shape,
+            tiled_width=self.tiled_width,
+            tiled_height=self.tiled_height,
+            tiled_overlap=self.tiled_overlap
+        )
+
+        fingers_layout = pattern.get_fingers_layout(
+            gaps_ascending=gaps_ascending, gaps_descending=gaps_descending,
+            aa_x_min=aa_x_min, aa_x_max=aa_x_max,
+            aa_y_min=aa_y_min, aa_y_max=aa_y_max,
+            dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
+            rib_thickness=self.rib_thickness,
+            serpentine_amplitude=self.serpentine_amplitude,
+            serpentine_bends=self.serpentine_bends,
+            tiled_shape=self.tiled_shape,
+            tiled_width=self.tiled_width,
+            tiled_height=self.tiled_height,
+            tiled_overlap=self.tiled_overlap
+        )
+        trunk_layout = pattern.get_trunk_layout(
+            aa_x_min=aa_x_min, aa_x_max=aa_x_max,
+            dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
+            manifold_min_width=self.manifold_min_width, manifold_max_width=self.manifold_max_width,
+            inlet_coords=self.inlet_coords, outlet_coords=self.outlet_coords,
+            port_radius=self.port_radius
+        )
+        
+        return {
+            "plate_x": self.plate_x,
+            "plate_y": self.plate_y,
+            "bolts": self._build_bolt_locations(),
+            "bolt_dia": self.bolt_dia,
+            "ports": self.all_port_coords,
+            "port_dia": self.port_dia,
+            "electrode": {
+                "cx": self.plate_x / 2,
+                "cy": self.plate_y / 2,
+                "w": self.electrode_x,
+                "h": self.electrode_y
+            },
+            "fingers": fingers_layout,
+            "trunks": trunk_layout
+        }
+
     def generate_flow_frame(self) -> Part:
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as base_rect:

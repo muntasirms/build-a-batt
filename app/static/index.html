@@ -702,12 +702,11 @@
 
     let loadedMeshes = [];
     let currentSession = null;
+    let wireframes = [];
+    const wireframeGroup = new THREE.Group();
+    scene.add(wireframeGroup);
 
-    document.getElementById('param-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        document.getElementById('loading').style.display = 'block';
-        document.getElementById('generate-btn').disabled = true;
-
+    function getPayload() {
         const inputs = document.querySelectorAll('#param-form input, #param-form select');
         const payload = {};
         inputs.forEach(input => {
@@ -716,6 +715,129 @@
             else if(input.type === 'number') payload[input.id] = parseFloat(input.value);
             else payload[input.id] = input.value;
         });
+        return payload;
+    }
+
+    function shiftPt(x, y, layout) { return [x - layout.plate_x/2, y - layout.plate_y/2]; }
+    
+    function drawRect(cx, cy, w, h, color, layout) {
+        const geo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h));
+        const mat = new THREE.LineBasicMaterial({ color: color });
+        const mesh = new THREE.LineSegments(geo, mat);
+        const [sx, sy] = shiftPt(cx, cy, layout);
+        mesh.position.set(sx, sy, 0);
+        return mesh;
+    }
+
+    function drawCircle(cx, cy, r, color, layout) {
+        const curve = new THREE.EllipseCurve(0,0, r, r, 0, 2*Math.PI, false, 0);
+        const pts = curve.getPoints(32);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color: color });
+        const mesh = new THREE.Line(geo, mat);
+        const [sx, sy] = shiftPt(cx, cy, layout);
+        mesh.position.set(sx, sy, 0);
+        return mesh;
+    }
+
+    function drawPolygon(points, color, layout, closed=true) {
+        const pts = points.map(p => {
+            const [sx, sy] = shiftPt(p[0], p[1], layout);
+            return new THREE.Vector3(sx, sy, 0);
+        });
+        if (closed && pts.length > 0) pts.push(pts[0]);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color: color });
+        return new THREE.Line(geo, mat);
+    }
+
+    async function updateWireframe() {
+        try {
+            const payload = getPayload();
+            const res = await fetch('/wireframe', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+            if (!res.ok) return;
+            const layout = await res.json();
+            
+            while(wireframeGroup.children.length > 0) wireframeGroup.remove(wireframeGroup.children[0]);
+            wireframes = [];
+            
+            const endplate_z = parseFloat(document.getElementById('endplate_z').value) || 12.0;
+            const plate_z_flow = parseFloat(document.getElementById('plate_z_flow').value) || 1.0;
+            const thick = {
+                'ep_1': endplate_z, 'ecc_1': 2.0, 'g_1': 1.0, 'ff_1': plate_z_flow,
+                'g_2': 1.0, 'g_3': 1.0, 'ff_2': plate_z_flow, 'g_4': 1.0,
+                'bp_1': 3.0, 'g_5': 1.0, 'ff_3': plate_z_flow, 'g_6': 1.0,
+                'g_7': 1.0, 'ff_4': plate_z_flow, 'ecc_2': 2.0, 'ep_2': endplate_z
+            };
+            
+            let currentZ = 0;
+            const sliderVal = parseFloat(document.getElementById('explode-slider').value) || 0;
+            
+            assemblySequence.forEach((partInfo, index) => {
+                const t = thick[partInfo.id];
+                currentZ += t / 2;
+                const baseZ = currentZ;
+                currentZ += t / 2;
+                
+                const layerGroup = new THREE.Group();
+                layerGroup.userData.baseZ = baseZ;
+                layerGroup.position.z = baseZ + (index * sliderVal);
+                
+                layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x, layout.plate_y, partInfo.colorNum, layout));
+                layout.bolts.forEach(b => layerGroup.add(drawCircle(b[0], b[1], layout.bolt_dia/2, partInfo.colorNum, layout)));
+                
+                if (partInfo.id.startsWith('ff')) {
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, 0xff5555, layout)));
+                    const e = layout.electrode;
+                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, 0x55ff55, layout));
+                    layout.fingers.forEach(f => {
+                        if(f.type === 'rectangle' || f.type === 'clip_rect') layerGroup.add(drawRect(f.cx, f.cy, f.w, f.h, 0xffff55, layout));
+                        else if(f.type === 'polygon') layerGroup.add(drawPolygon(f.points, 0xffff55, layout, true));
+                        else if(f.type === 'circle') layerGroup.add(drawCircle(f.cx, f.cy, f.r, 0xffff55, layout));
+                    });
+                    layout.trunks.forEach(t => layerGroup.add(drawPolygon(t.points, 0x55ffff, layout, false)));
+                    if (partInfo.id === 'ff_2' || partInfo.id === 'ff_4') layerGroup.scale.y = -1;
+                } else if (partInfo.id.startsWith('ep')) {
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, partInfo.colorNum, layout)));
+                } else if (partInfo.id.startsWith('g')) {
+                    const e = layout.electrode;
+                    layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, partInfo.colorNum, layout));
+                }
+                
+                if (partInfo.id.startsWith('ecc')) {
+                    const tabLength = parseFloat(document.getElementById('current_collector_tab_length').value) || 50.0;
+                    layerGroup.position.x = (tabLength / 2);
+                    if (partInfo.id === 'ecc_2') layerGroup.scale.y = -1;
+                }
+                
+                if (partInfo.id === 'ep_1') layerGroup.rotation.x = Math.PI;
+
+                wireframeGroup.add(layerGroup);
+                wireframes.push(layerGroup);
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    let wfTimeout;
+    document.querySelectorAll('#param-form input, #param-form select').forEach(el => {
+        if (el.id === 'explode-slider') return;
+        el.addEventListener('input', () => {
+            clearTimeout(wfTimeout);
+            wfTimeout = setTimeout(updateWireframe, 150);
+        });
+    });
+    
+    // Initial draw
+    updateWireframe();
+
+    document.getElementById('param-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('generate-btn').disabled = true;
+
+        const payload = getPayload();
 
         try {
             const res = await fetch('/generate', {
@@ -744,11 +866,29 @@
     function buildUI() {
         const container = document.getElementById('checkbox-container');
         container.innerHTML = '';
+        
+        const toggleAllLabel = document.createElement('label');
+        toggleAllLabel.className = 'part-checkbox';
+        toggleAllLabel.style.color = '#ffffff';
+        toggleAllLabel.style.fontWeight = 'bold';
+        toggleAllLabel.style.borderBottom = '1px solid #444';
+        toggleAllLabel.style.paddingBottom = '10px';
+        toggleAllLabel.style.marginBottom = '10px';
+        toggleAllLabel.style.display = 'block';
+        toggleAllLabel.innerHTML = `<input type="checkbox" id="toggle-all-3d" checked> Toggle All 3D Parts`;
+        toggleAllLabel.querySelector('input').addEventListener('change', (e) => {
+            const checked = e.target.checked;
+            loadedMeshes.forEach(mesh => mesh.visible = checked);
+            document.querySelectorAll('.individual-part-checkbox').forEach(cb => cb.checked = checked);
+        });
+        container.appendChild(toggleAllLabel);
+
         assemblySequence.forEach((part, index) => {
             const label = document.createElement('label');
             label.className = 'part-checkbox';
             label.style.color = part.colorHex;
-            label.innerHTML = `<input type="checkbox" value="${index}" checked>${part.name}`;
+            label.style.display = 'block';
+            label.innerHTML = `<input type="checkbox" class="individual-part-checkbox" value="${index}" checked>${part.name}`;
             label.querySelector('input').addEventListener('change', (e) => {
                 if(loadedMeshes[index]) loadedMeshes[index].visible = e.target.checked;
             });
@@ -849,6 +989,12 @@
             }
         }
         controls.target.set(0, 0, currentZ / 2);
+        
+        // Ensure visibility state matches toggle all
+        const toggleAll = document.getElementById('toggle-all-3d');
+        if (toggleAll) {
+            loadedMeshes.forEach(mesh => mesh.visible = toggleAll.checked);
+        }
     }
 
     document.getElementById('explode-slider').addEventListener('input', (e) => {
@@ -856,6 +1002,9 @@
         document.getElementById('explode-val').innerText = val.toFixed(1);
         loadedMeshes.forEach((mesh, index) => {
             mesh.position.z = mesh.userData.baseZ + (index * val);
+        });
+        wireframes.forEach((wf, index) => {
+            wf.position.z = wf.userData.baseZ + (index * val);
         });
     });
 
