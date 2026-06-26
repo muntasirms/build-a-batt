@@ -160,9 +160,7 @@ class SerpentineFingerPattern(StraightFingerPattern):
         pts_right.reverse()
         poly_pts = pts_left + pts_right + [pts_left[0]]
         
-        with BuildLine():
-            Polyline(poly_pts)
-        make_face()
+        Polygon(poly_pts)
 
 
 class TiledUnitCellPattern(StraightFingerPattern):
