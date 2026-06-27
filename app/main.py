@@ -33,6 +33,13 @@ class CellParameters(BaseModel):
     tiled_width: float = 3.0
     tiled_height: float = 3.0
     tiled_overlap: float = 0.5
+    branching_factor: int = 2
+    max_depth: int = 3
+    min_final_gap: float = 2.0
+    width_rule: str = "area_preserving"
+    branch_angle: float = 30.0
+    branch_position_ratio: float = 0.8
+    root_mode: str = "segment"
     liquid_port_diameter: float = 10.0
     port_inset_ratio: float = 0.125
     grommet_outer_diameter: float = 18.0

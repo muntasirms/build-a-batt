@@ -131,9 +131,9 @@
     </div>
     
     <div style="display: flex; gap: 5px; margin-bottom: 15px;">
-        <button type="button" class="preset-btn" onclick="applyPreset(1)">Preset 1</button>
-        <button type="button" class="preset-btn" onclick="applyPreset(2)">Preset 2</button>
-        <button type="button" class="preset-btn" onclick="applyPreset(3)">Preset 3</button>
+        <button type="button" class="preset-btn" onclick="applyPreset('MIT Gen2')">MIT Gen2</button>
+        <button type="button" class="preset-btn" onclick="applyPreset('FBRC Large Format')">FBRC Large Format</button>
+        <button type="button" class="preset-btn" onclick="applyPreset('Big Stack')">Big Stack</button>
     </div>
 
     <div id="json-import-section">
@@ -209,6 +209,7 @@
                         <option value="straight" selected>Straight Fingers</option>
                         <option value="serpentine">Serpentine</option>
                         <option value="tiled">Tiled Unit Cells</option>
+                        <option value="hierarchical_branching">Hierarchical Branching</option>
                     </select>
                 </div>
 
@@ -262,6 +263,65 @@
                             <span class="info-badge" data-tip="How much adjacent unit cells overlap. Must be less than unit height to maintain forward spacing.">i</span>
                         </div>
                         <input type="number" step="0.1" id="tiled_overlap" value="0.5">
+                    </div>
+                </div>
+
+                <div id="branching-options" style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid var(--accent-green);">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="branching_factor">Branching Factor</label>
+                            <span class="info-badge" data-tip="Number of children per junction.">i</span>
+                        </div>
+                        <input type="number" step="1" id="branching_factor" value="2">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="max_depth">Max Depth</label>
+                            <span class="info-badge" data-tip="Maximum number of branching generations.">i</span>
+                        </div>
+                        <input type="number" step="1" id="max_depth" value="3">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="min_final_gap">Minimum Final Gap (mm)</label>
+                            <span class="info-badge" data-tip="Stops recursion if spacing drops below this value.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="min_final_gap" value="2.0">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="width_rule">Width Rule</label>
+                            <span class="info-badge" data-tip="How child width is derived from parent width.">i</span>
+                        </div>
+                        <select id="width_rule">
+                            <option value="area_preserving" selected>Area Preserving</option>
+                            <option value="flow_preserving">Flow Preserving</option>
+                            <option value="constant">Constant</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="branch_angle">Branch Angle (degrees)</label>
+                            <span class="info-badge" data-tip="Total divergence angle per child.">i</span>
+                        </div>
+                        <input type="number" step="1" id="branch_angle" value="30.0">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="branch_position_ratio">Branch Position Ratio</label>
+                            <span class="info-badge" data-tip="Where along the parent segment the next split occurs (0 to 1).">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="branch_position_ratio" value="0.8">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="root_mode">Root Mode</label>
+                            <span class="info-badge" data-tip="Starts from a single point (port) or distributed along a trunk segment.">i</span>
+                        </div>
+                        <select id="root_mode">
+                            <option value="segment" selected>Segment</option>
+                            <option value="point">Point</option>
+                        </select>
                     </div>
                 </div>
 
@@ -351,8 +411,8 @@
 
                 <div class="form-group">
                     <div class="label-row">
-                        <label for="grommet_outer_diameter">Grommet Outer Dia. (mm)</label>
-                        <span class="info-badge" data-tip="Outer diameter of the isolating grommet placed in current collectors. Must be greater than liquid port diameter.">i</span>
+                        <label for="grommet_outer_diameter">Grommet Bore Dia (mm)</label>
+                        <span class="info-badge" data-tip="The bore diameter for the grommet in the current collectors. The actual grommet will be slightly smaller based on the fit tolerance.">i</span>
                     </div>
                     <input type="number" step="0.1" id="grommet_outer_diameter" value="18.0">
                 </div>
@@ -360,7 +420,7 @@
                 <div class="form-group">
                     <div class="label-row">
                         <label for="grommet_fit_tolerance">Grommet Fit Tol. (mm)</label>
-                        <span class="info-badge" data-tip="Additional clearance added to grommet OD to size the current collector bore for a press fit.">i</span>
+                        <span class="info-badge" data-tip="Amount subtracted from the grommet outer diameter so it fits smoothly into the current collector bore.">i</span>
                     </div>
                     <input type="number" step="0.01" id="grommet_fit_tolerance" value="0.25">
                 </div>
@@ -583,14 +643,78 @@
         bubble.style.top  = y + 'px';
     }
 
-    function applyPreset(num) {
+    function applyPreset(name) {
         const presets = {
-            1: { plate_x: 200, plate_y: 200, use_hose_barbs: false },
-            2: { plate_x: 150, plate_y: 150, use_hose_barbs: true, bolts_per_side: 2, liquid_port_diameter: 8.0, grommet_outer_diameter: 14.0 },
-            3: { plate_x: 250, plate_y: 250, use_hose_barbs: false, bolts_per_side: 4, liquid_port_diameter: 12.0, grommet_outer_diameter: 20.0 }
+            "MIT Gen2": {
+                "plate_x": 80, "plate_y": 80, "plate_z_flow": 1, "electrode_x": 43.2, "electrode_y": 38.1,
+                "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
+                "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
+                "branching_factor": 3, "max_depth": 2, "min_final_gap": 0.1, "width_rule": "area_preserving",
+                "branch_angle": 60, "branch_position_ratio": 0.5, "root_mode": "segment",
+                "manifold_wall_thickness": 0, "manifold_max_width": 15, "manifold_min_width": 10,
+                "distribution_length": 0.1, "distribution_growth_rate": 0.05, "rib_thickness": 5.1,
+                "distribution_pattern": "exp", "liquid_port_diameter": 8, "port_inset_ratio": 0.125,
+                "grommet_outer_diameter": 10, "grommet_fit_tolerance": 0.25, "bolts_per_side": 3,
+                "bolt_diameter": 4.3, "fillet_ratio": 0.04, "endplate_z": 12, "endplate_x_offset": 20,
+                "endplate_y_offset": 20, "gasket_x_offset": 0, "gasket_y_offset": 0,
+                "current_collector_x_offset": 0, "current_collector_y_offset": 0,
+                "current_collector_tab_length": 30, "current_collector_tab_width": 20,
+                "current_collector_tab_hole_radius": 3.15, "use_hose_barbs": true, "barb_total_height": 20,
+                "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
+                "barb_base_fillet": 3
+            },
+            "FBRC Large Format": {
+                "plate_x": 200, "plate_y": 200, "plate_z_flow": 1, "electrode_x": 130, "electrode_y": 130,
+                "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
+                "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
+                "branching_factor": 2, "max_depth": 3, "min_final_gap": 2, "width_rule": "area_preserving",
+                "branch_angle": 30, "branch_position_ratio": 0.8, "root_mode": "segment",
+                "manifold_wall_thickness": 0, "manifold_max_width": 15, "manifold_min_width": 10,
+                "distribution_length": 0, "distribution_growth_rate": 0.05, "rib_thickness": 1,
+                "distribution_pattern": "exp", "liquid_port_diameter": 10, "port_inset_ratio": 0.125,
+                "grommet_outer_diameter": 18, "grommet_fit_tolerance": 0.25, "bolts_per_side": 3,
+                "bolt_diameter": 6.3, "fillet_ratio": 0.04, "endplate_z": 12, "endplate_x_offset": 20,
+                "endplate_y_offset": 20, "gasket_x_offset": 0, "gasket_y_offset": 0,
+                "current_collector_x_offset": 0, "current_collector_y_offset": 0,
+                "current_collector_tab_length": 50, "current_collector_tab_width": 30,
+                "current_collector_tab_hole_radius": 4.15, "use_hose_barbs": false, "barb_total_height": 20,
+                "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
+                "barb_base_fillet": 3
+            },
+            "Big Stack": {
+                "plate_x": 400, "plate_y": 400, "plate_z_flow": 1, "electrode_x": 300, "electrode_y": 300,
+                "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
+                "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
+                "branching_factor": 2, "max_depth": 3, "min_final_gap": 2, "width_rule": "area_preserving",
+                "branch_angle": 30, "branch_position_ratio": 0.8, "root_mode": "segment",
+                "manifold_wall_thickness": 0, "manifold_max_width": 30, "manifold_min_width": 20,
+                "distribution_length": 0, "distribution_growth_rate": 0.05, "rib_thickness": 1,
+                "distribution_pattern": "exp", "liquid_port_diameter": 15, "port_inset_ratio": 0.075,
+                "grommet_outer_diameter": 25, "grommet_fit_tolerance": 0.25, "bolts_per_side": 5,
+                "bolt_diameter": 10.3, "fillet_ratio": 0.04, "endplate_z": 20, "endplate_x_offset": 40,
+                "endplate_y_offset": 40, "gasket_x_offset": 0, "gasket_y_offset": 0,
+                "current_collector_x_offset": 0, "current_collector_y_offset": 0,
+                "current_collector_tab_length": 80, "current_collector_tab_width": 50,
+                "current_collector_tab_hole_radius": 6.15, "use_hose_barbs": false, "barb_total_height": 20,
+                "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
+                "barb_base_fillet": 3
+            }
         };
-        document.getElementById('json-input').value = JSON.stringify(presets[num], null, 4);
-        document.getElementById('apply-json-btn').click();
+        const data = presets[name];
+        for (const [key, value] of Object.entries(data)) {
+            const el = document.getElementById(key);
+            if (el) {
+                if (el.type === 'checkbox') {
+                    el.checked = value;
+                    el.dispatchEvent(new Event('change'));
+                } else {
+                    el.value = value;
+                    el.dispatchEvent(new Event('change'));
+                    el.dispatchEvent(new Event('input'));
+                }
+            }
+        }
+        document.getElementById('json-input').value = JSON.stringify(data, null, 4);
     }
 
     // ── JSON Import/Export Logic ───────────────────────────────────────────────
@@ -651,6 +775,7 @@
     document.getElementById('manifold_type').addEventListener('change', (e) => {
         document.getElementById('serpentine-options').style.display = e.target.value === 'serpentine' ? 'block' : 'none';
         document.getElementById('tiled-options').style.display = e.target.value === 'tiled' ? 'block' : 'none';
+        document.getElementById('branching-options').style.display = e.target.value === 'hierarchical_branching' ? 'block' : 'none';
     });
 
     // ── Three.js Setup ─────────────────────────────────────────────────────────
@@ -766,8 +891,8 @@
         if (tag === 'bolts' && (inputId === 'bolt_diameter' || inputId === 'bolts_per_side')) return true;
         if (tag === 'ports' && (inputId === 'liquid_port_diameter' || inputId === 'port_inset_ratio' || inputId === 'grommet_outer_diameter' || inputId.includes('port_bore'))) return true;
         if (tag === 'electrode' && (inputId === 'electrode_x' || inputId === 'electrode_y')) return true;
-        if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine') || inputId.includes('tiled'))) return true;
-        if (tag === 'trunks' && inputId.includes('manifold')) return true;
+        if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine') || inputId.includes('tiled') || inputId.includes('branch') || inputId === 'max_depth' || inputId === 'min_final_gap' || inputId === 'width_rule' || inputId === 'root_mode')) return true;
+        if (tag === 'trunks' && (inputId.includes('manifold') || inputId === 'root_mode')) return true;
         return false;
     }
     
@@ -1018,6 +1143,10 @@
             if(geometryCache[filename]) { resolve(geometryCache[filename]); return; }
             loader.load(`/download/${currentSession}/${filename}`, (geometry) => {
                 geometry.center();
+                if (filename === 'end_plate.stl' && document.getElementById('use_hose_barbs').checked) {
+                    const barbHeight = parseFloat(document.getElementById('barb_total_height').value) || 20.0;
+                    geometry.translate(0, 0, barbHeight / 2);
+                }
                 geometryCache[filename] = geometry;
                 resolve(geometry);
             });

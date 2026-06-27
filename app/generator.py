@@ -30,6 +30,13 @@ class FlowCellGenerator:
         tiled_width: float = 3.0,
         tiled_height: float = 3.0,
         tiled_overlap: float = 0.5,
+        branching_factor: int = 2,
+        max_depth: int = 3,
+        min_final_gap: float = 2.0,
+        width_rule: str = "area_preserving",
+        branch_angle: float = 30.0,
+        branch_position_ratio: float = 0.8,
+        root_mode: str = "segment",
         liquid_port_diameter: float = 10.0,
         port_inset_ratio: float = 0.125,
         grommet_outer_diameter: float = 18.0,
@@ -78,6 +85,13 @@ class FlowCellGenerator:
         self.tiled_width = tiled_width
         self.tiled_height = tiled_height
         self.tiled_overlap = tiled_overlap
+        self.branching_factor = branching_factor
+        self.max_depth = max_depth
+        self.min_final_gap = min_final_gap
+        self.width_rule = width_rule
+        self.branch_angle = branch_angle
+        self.branch_position_ratio = branch_position_ratio
+        self.root_mode = root_mode
         self.port_dia = liquid_port_diameter
         self.port_radius = liquid_port_diameter / 2
         self.port_inset = port_inset_ratio
@@ -90,7 +104,7 @@ class FlowCellGenerator:
                 f"(got grommet_outer_diameter={self.grommet_outer_diameter}, "
                 f"liquid_port_diameter={self.port_dia})"
             )
-        self.cc_port_bore_diameter = self.grommet_outer_diameter + self.grommet_fit_tolerance
+        self.cc_port_bore_diameter = self.grommet_outer_diameter
 
         self.bolts_per_side = bolts_per_side
         self.bolt_dia = bolt_diameter
@@ -207,7 +221,14 @@ class FlowCellGenerator:
             tiled_shape=self.tiled_shape,
             tiled_width=self.tiled_width,
             tiled_height=self.tiled_height,
-            tiled_overlap=self.tiled_overlap
+            tiled_overlap=self.tiled_overlap,
+            branching_factor=self.branching_factor,
+            max_depth=self.max_depth,
+            min_final_gap=self.min_final_gap,
+            width_rule=self.width_rule,
+            branch_angle=self.branch_angle,
+            branch_position_ratio=self.branch_position_ratio,
+            root_mode=self.root_mode
         )
 
         with BuildSketch() as sketch:
@@ -288,7 +309,17 @@ class FlowCellGenerator:
             tiled_shape=self.tiled_shape,
             tiled_width=self.tiled_width,
             tiled_height=self.tiled_height,
-            tiled_overlap=self.tiled_overlap
+            tiled_overlap=self.tiled_overlap,
+            branching_factor=self.branching_factor,
+            max_depth=self.max_depth,
+            min_final_gap=self.min_final_gap,
+            width_rule=self.width_rule,
+            branch_angle=self.branch_angle,
+            branch_position_ratio=self.branch_position_ratio,
+            root_mode=self.root_mode,
+            inlet_coords=self.inlet_coords,
+            outlet_coords=self.outlet_coords,
+            manifold_max_width=self.manifold_max_width
         )
         trunk_layout = pattern.get_trunk_layout(
             aa_x_min=aa_x_min, aa_x_max=aa_x_max,
@@ -453,7 +484,7 @@ class FlowCellGenerator:
 
     def generate_grommet(self) -> Sketch:
         with BuildSketch() as sketch:
-            Circle(self.grommet_outer_diameter / 2)
+            Circle((self.grommet_outer_diameter - self.grommet_fit_tolerance) / 2)
             with BuildSketch(mode=Mode.SUBTRACT):
                 Circle(self.port_dia / 2)
         return sketch.sketch

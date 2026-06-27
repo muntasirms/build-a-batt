@@ -283,8 +283,129 @@ class TiledUnitCellPattern(StraightFingerPattern):
             'shapes': shapes
         }
 
+import math
+
+class HierarchicalBranchingPattern(ManifoldPattern):
+    @classmethod
+    def get_name(cls) -> str:
+        return "hierarchical_branching"
+        
+    def validate(self, **kwargs):
+        bf = kwargs.get('branching_factor', 2)
+        md = kwargs.get('max_depth', 3)
+        if bf < 2:
+            raise ValueError("Branching factor must be >= 2")
+        if md < 1:
+            raise ValueError("Max depth must be >= 1")
+            
+    def _make_segment_polygon(self, ox, oy, dx, dy, length, width):
+        px, py = -dy, dx
+        p1 = (ox + px * width/2, oy + py * width/2)
+        p2 = (ox - px * width/2, oy - py * width/2)
+        end_x = ox + dx * length
+        end_y = oy + dy * length
+        p3 = (end_x - px * width/2, end_y - py * width/2)
+        p4 = (end_x + px * width/2, end_y + py * width/2)
+        return [p1, p2, p3, p4]
+
+    def _rotate(self, dx, dy, angle_deg):
+        angle_rad = math.radians(angle_deg)
+        cos_a = math.cos(angle_rad)
+        sin_a = math.sin(angle_rad)
+        return dx * cos_a - dy * sin_a, dx * sin_a + dy * cos_a
+
+    def _symmetric_angles(self, n, total_angle):
+        if n == 1:
+            return [0.0]
+        step = total_angle / (n - 1)
+        start = -total_angle / 2
+        return [start + i * step for i in range(n)]
+
+    def _generate_branch(self, ox, oy, dx, dy, width, depth_rem, span, target_y, params):
+        bf = params.get('branching_factor', 2)
+        min_gap = params.get('min_final_gap', 2.0)
+        
+        is_leaf = False
+        if depth_rem <= 1 or (span / bf) < min_gap:
+            is_leaf = True
+            
+        if is_leaf:
+            length = abs(target_y - oy) / abs(dy) if abs(dy) > 1e-6 else abs(target_y - oy)
+            segment = {'type': 'polygon', 'points': self._make_segment_polygon(ox, oy, dx, dy, length, width)}
+            return [segment]
+            
+        y_dist = abs(target_y - oy) / depth_rem
+        length = y_dist / abs(dy) if abs(dy) > 1e-6 else y_dist
+        
+        segment = {'type': 'polygon', 'points': self._make_segment_polygon(ox, oy, dx, dy, length, width)}
+        
+        children = []
+        child_span = span / bf
+        w_rule = params.get('width_rule', 'area_preserving')
+        if w_rule == 'area_preserving':
+            child_width = width / math.sqrt(bf)
+        elif w_rule == 'flow_preserving':
+            child_width = width / bf
+        else:
+            child_width = width
+            
+        branch_ratio = params.get('branch_position_ratio', 0.8)
+        bx = ox + dx * length * branch_ratio
+        by = oy + dy * length * branch_ratio
+        
+        angles = self._symmetric_angles(bf, params.get('branch_angle', 30.0))
+        for angle in angles:
+            cx, cy = self._rotate(dx, dy, angle)
+            children += self._generate_branch(bx, by, cx, cy, child_width, depth_rem - 1, child_span, target_y, params)
+            
+        return [segment] + children
+
+    def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
+        root_mode = kwargs.get('root_mode', 'segment')
+        layout = []
+        
+        if root_mode == 'point':
+            inlet_cx, inlet_cy = kwargs.get('inlet_coords', (0,0))
+            span = aa_x_max - aa_x_min
+            init_w = kwargs.get('manifold_max_width', 15.0)
+            layout += self._generate_branch(inlet_cx, inlet_cy, 0.0, 1.0, init_w, kwargs.get('max_depth', 3), span, aa_y_min, kwargs)
+            
+            outlet_cx, outlet_cy = kwargs.get('outlet_coords', (0,0))
+            layout += self._generate_branch(outlet_cx, outlet_cy, 0.0, -1.0, init_w, kwargs.get('max_depth', 3), span, aa_y_max, kwargs)
+            
+        else:
+            current_x = aa_x_min
+            for width in gaps_ascending:
+                current_x += rib_thickness
+                cx = current_x + width/2
+                layout += self._generate_branch(cx, dist_inlet_y, 0.0, 1.0, width, kwargs.get('max_depth', 3), width, aa_y_min, kwargs)
+                current_x += width
+                
+            current_x = aa_x_min
+            for width in gaps_descending:
+                current_x += rib_thickness
+                cx = current_x + width/2
+                layout += self._generate_branch(cx, dist_outlet_y, 0.0, -1.0, width, kwargs.get('max_depth', 3), width, aa_y_max, kwargs)
+                current_x += width
+                
+        return layout
+
+    def get_trunk_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs) -> List[dict]:
+        root_mode = kwargs.get('root_mode', 'segment')
+        if root_mode == 'point':
+            return []
+            
+        pattern = StraightFingerPattern()
+        return pattern.get_trunk_layout(aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs)
+
+
+
 PATTERNS = {
     "straight": StraightFingerPattern,
     "serpentine": SerpentineFingerPattern,
     "tiled": TiledUnitCellPattern,
+    "hierarchical_branching": HierarchicalBranchingPattern,
 }
+
+class HierarchicalBranchingPattern(ManifoldPattern):
+    pass
