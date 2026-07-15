@@ -1,0 +1,35 @@
+site_name: Build a Batt
+site_description: Parametric Flow Battery Generator
+site_author: FBRC
+
+theme:
+  name: material
+  palette:
+    # Always start in dark mode (slate)
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    # Light mode option
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - toc.integrate
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - Usage Guide: usage.md
+  - Build Guide: build.md
+  - Contributor Guide: contributing.md

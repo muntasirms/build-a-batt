@@ -40,6 +40,9 @@ class CellParameters(BaseModel):
     branch_angle: float = 30.0
     branch_position_ratio: float = 0.8
     root_mode: str = "segment"
+    trunk_geometry: str = "trapezoidal"
+    serpentine_trunk_channel_width: float = 3.0
+    serpentine_trunk_total_length: float = 300.0
     liquid_port_diameter: float = 10.0
     port_inset_ratio: float = 0.125
     grommet_outer_diameter: float = 18.0

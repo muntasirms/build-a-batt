@@ -1,0 +1,18 @@
+:root > * {
+  /* FBRC / Build a Batt accent green */
+  --md-primary-fg-color:        #23B14D;
+  --md-primary-fg-color--light: #32D45F;
+  --md-primary-fg-color--dark:  #1A8C3C;
+  
+  --md-accent-fg-color:         #23B14D;
+  --md-accent-fg-color--transparent: rgba(35, 177, 77, 0.1);
+  
+  /* Link colors */
+  --md-typeset-a-color: #32D45F;
+}
+
+[data-md-color-scheme="slate"] {
+  /* Match the very dark frontend background */
+  --md-default-bg-color: #121212;
+  --md-default-fg-color: #e0e0e0;
+}

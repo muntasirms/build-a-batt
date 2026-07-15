@@ -37,6 +37,9 @@ class FlowCellGenerator:
         branch_angle: float = 30.0,
         branch_position_ratio: float = 0.8,
         root_mode: str = "segment",
+        trunk_geometry: str = "trapezoidal",
+        serpentine_trunk_channel_width: float = 3.0,
+        serpentine_trunk_total_length: float = 300.0,
         liquid_port_diameter: float = 10.0,
         port_inset_ratio: float = 0.125,
         grommet_outer_diameter: float = 18.0,
@@ -92,6 +95,9 @@ class FlowCellGenerator:
         self.branch_angle = branch_angle
         self.branch_position_ratio = branch_position_ratio
         self.root_mode = root_mode
+        self.trunk_geometry = trunk_geometry
+        self.serpentine_trunk_channel_width = serpentine_trunk_channel_width
+        self.serpentine_trunk_total_length = serpentine_trunk_total_length
         self.port_dia = liquid_port_diameter
         self.port_radius = liquid_port_diameter / 2
         self.port_inset = port_inset_ratio
@@ -252,7 +258,10 @@ class FlowCellGenerator:
                 dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
                 manifold_min_width=self.manifold_min_width, manifold_max_width=self.manifold_max_width,
                 inlet_coords=self.inlet_coords, outlet_coords=self.outlet_coords,
-                port_radius=self.port_radius
+                port_radius=self.port_radius,
+                trunk_geometry=self.trunk_geometry,
+                serpentine_trunk_channel_width=self.serpentine_trunk_channel_width,
+                serpentine_trunk_total_length=self.serpentine_trunk_total_length
             )
             add(trunk)
             
@@ -326,7 +335,10 @@ class FlowCellGenerator:
             dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
             manifold_min_width=self.manifold_min_width, manifold_max_width=self.manifold_max_width,
             inlet_coords=self.inlet_coords, outlet_coords=self.outlet_coords,
-            port_radius=self.port_radius
+            port_radius=self.port_radius,
+            trunk_geometry=self.trunk_geometry,
+            serpentine_trunk_channel_width=self.serpentine_trunk_channel_width,
+            serpentine_trunk_total_length=self.serpentine_trunk_total_length
         )
         
         return {

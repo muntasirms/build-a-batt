@@ -357,6 +357,42 @@
                     <input type="number" step="0.1" id="distribution_length" value="0.0">
                 </div>
 
+                <hr style="border-color: #555; margin: 18px 0;">
+                <div style="font-size: 0.8em; text-transform: uppercase; color: #888; letter-spacing: 1px; margin-bottom: 10px;">Trunk Geometry</div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="trunk_geometry">Trunk Type</label>
+                        <span class="info-badge" data-tip="Shape of the main manifold trunk connecting the port to the distribution fingers. 'Trapezoidal' is the classic tapered manifold. 'Serpentine' is a snaking channel of specified width that fits inside the manifold rectangle.">i</span>
+                    </div>
+                    <select id="trunk_geometry">
+                        <option value="trapezoidal" selected>Trapezoidal</option>
+                        <option value="serpentine">Serpentine</option>
+                    </select>
+                </div>
+
+                <div id="serpentine-trunk-options" style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid #55ffff;">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="serpentine_trunk_channel_width">Channel Width (mm)</label>
+                            <span class="info-badge" data-tip="Width of the serpentine channel in the manifold trunk. The turn radius is auto-calculated to fit this channel width into the manifold rectangle.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="serpentine_trunk_channel_width" value="3.0">
+                    </div>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="serpentine_trunk_total_length">Total Path Length (mm)</label>
+                            <span class="info-badge" data-tip="Desired total series path length of the serpentine channel centerline. The number of passes is computed from this. Actual length may be slightly different due to turn geometry.">i</span>
+                        </div>
+                        <input type="number" step="1" id="serpentine_trunk_total_length" value="300.0">
+                    </div>
+                    <div id="serpentine-trunk-computed" style="background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 4px; font-size: 0.82em; color: #aaa; margin-top: 5px;">
+                        <div>Passes: <span id="serp-trunk-passes" style="color: #55ffff;">—</span></div>
+                        <div>Turn Radius: <span id="serp-trunk-radius" style="color: #55ffff;">—</span> mm</div>
+                        <div>Actual Length: <span id="serp-trunk-actual-len" style="color: #55ffff;">—</span> mm</div>
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <div class="label-row">
                         <label for="distribution_growth_rate">Growth Rate</label>
@@ -661,7 +697,8 @@
                 "current_collector_tab_length": 30, "current_collector_tab_width": 20,
                 "current_collector_tab_hole_radius": 3.15, "use_hose_barbs": true, "barb_total_height": 20,
                 "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
-                "barb_base_fillet": 3
+                "barb_base_fillet": 3,
+                "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
             },
             "FBRC Large Format": {
                 "plate_x": 200, "plate_y": 200, "plate_z_flow": 1, "electrode_x": 130, "electrode_y": 130,
@@ -679,7 +716,8 @@
                 "current_collector_tab_length": 50, "current_collector_tab_width": 30,
                 "current_collector_tab_hole_radius": 4.15, "use_hose_barbs": false, "barb_total_height": 20,
                 "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
-                "barb_base_fillet": 3
+                "barb_base_fillet": 3,
+                "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
             },
             "Big Stack": {
                 "plate_x": 400, "plate_y": 400, "plate_z_flow": 1, "electrode_x": 300, "electrode_y": 300,
@@ -697,7 +735,8 @@
                 "current_collector_tab_length": 80, "current_collector_tab_width": 50,
                 "current_collector_tab_hole_radius": 6.15, "use_hose_barbs": false, "barb_total_height": 20,
                 "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
-                "barb_base_fillet": 3
+                "barb_base_fillet": 3,
+                "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
             }
         };
         const data = presets[name];
@@ -776,6 +815,48 @@
         document.getElementById('serpentine-options').style.display = e.target.value === 'serpentine' ? 'block' : 'none';
         document.getElementById('tiled-options').style.display = e.target.value === 'tiled' ? 'block' : 'none';
         document.getElementById('branching-options').style.display = e.target.value === 'hierarchical_branching' ? 'block' : 'none';
+    });
+
+    document.getElementById('trunk_geometry').addEventListener('change', (e) => {
+        document.getElementById('serpentine-trunk-options').style.display = e.target.value === 'serpentine' ? 'block' : 'none';
+    });
+
+    // Auto-compute serpentine trunk readout
+    function updateSerpentineTrunkReadout() {
+        const trunkType = document.getElementById('trunk_geometry').value;
+        if (trunkType !== 'serpentine') return;
+        const electrodeX = parseFloat(document.getElementById('electrode_x').value) || 130;
+        const manifoldMaxW = parseFloat(document.getElementById('manifold_max_width').value) || 15;
+        const cw = parseFloat(document.getElementById('serpentine_trunk_channel_width').value) || 3;
+        const totalLen = parseFloat(document.getElementById('serpentine_trunk_total_length').value) || 300;
+
+        try {
+            if (electrodeX <= 0 || manifoldMaxW <= 0 || cw <= 0 || totalLen <= 0) throw new Error('Invalid');
+            const nPasses = Math.max(1, Math.ceil(totalLen / electrodeX));
+            let turnRadius = 0;
+            if (nPasses > 1) {
+                const remaining = manifoldMaxW - nPasses * cw;
+                if (remaining < 0) throw new Error('Cannot fit');
+                turnRadius = remaining / (2 * (nPasses - 1));
+            }
+            const straightLen = nPasses * electrodeX;
+            const turnLen = nPasses > 1 ? (nPasses - 1) * Math.PI * (turnRadius + cw / 2) : 0;
+            const actualLen = straightLen + turnLen;
+
+            document.getElementById('serp-trunk-passes').textContent = nPasses;
+            document.getElementById('serp-trunk-radius').textContent = turnRadius.toFixed(2);
+            document.getElementById('serp-trunk-actual-len').textContent = actualLen.toFixed(1);
+            document.getElementById('serpentine-trunk-computed').style.borderLeft = '';
+        } catch (e) {
+            document.getElementById('serp-trunk-passes').textContent = '—';
+            document.getElementById('serp-trunk-radius').textContent = 'err';
+            document.getElementById('serp-trunk-actual-len').textContent = '—';
+            document.getElementById('serpentine-trunk-computed').style.borderLeft = '2px solid #ff5555';
+        }
+    }
+    ['electrode_x', 'manifold_max_width', 'serpentine_trunk_channel_width', 'serpentine_trunk_total_length', 'trunk_geometry'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateSerpentineTrunkReadout);
+        document.getElementById(id).addEventListener('change', updateSerpentineTrunkReadout);
     });
 
     // ── Three.js Setup ─────────────────────────────────────────────────────────
@@ -891,8 +972,8 @@
         if (tag === 'bolts' && (inputId === 'bolt_diameter' || inputId === 'bolts_per_side')) return true;
         if (tag === 'ports' && (inputId === 'liquid_port_diameter' || inputId === 'port_inset_ratio' || inputId === 'grommet_outer_diameter' || inputId.includes('port_bore'))) return true;
         if (tag === 'electrode' && (inputId === 'electrode_x' || inputId === 'electrode_y')) return true;
-        if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine') || inputId.includes('tiled') || inputId.includes('branch') || inputId === 'max_depth' || inputId === 'min_final_gap' || inputId === 'width_rule' || inputId === 'root_mode')) return true;
-        if (tag === 'trunks' && (inputId.includes('manifold') || inputId === 'root_mode')) return true;
+        if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine_amplitude') || inputId.includes('serpentine_bends') || inputId.includes('tiled') || inputId.includes('branch') || inputId === 'max_depth' || inputId === 'min_final_gap' || inputId === 'width_rule' || inputId === 'root_mode')) return true;
+        if (tag === 'trunks' && (inputId.includes('manifold') || inputId === 'root_mode' || inputId === 'trunk_geometry' || inputId.includes('serpentine_trunk'))) return true;
         return false;
     }
     

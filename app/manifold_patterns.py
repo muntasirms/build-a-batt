@@ -14,6 +14,351 @@ def _get_tangent_points(circle_center, radius, target_point):
     p2 = (cx + radius * math.cos(angle_to_p - offset_angle), cy + radius * math.sin(angle_to_p - offset_angle))
     return p1, p2
 
+
+# =============================================================================
+# TRUNK GEOMETRY CLASSES
+# =============================================================================
+
+class TrunkGeometry:
+    """Base class for manifold trunk geometries."""
+
+    @classmethod
+    def get_name(cls) -> str:
+        raise NotImplementedError
+
+    def validate(self, **kwargs):
+        """Validate trunk parameters. Raise ValueError on bad config."""
+        pass
+
+    def get_layout(self, aa_x_min: float, aa_x_max: float,
+                   dist_inlet_y: float, dist_outlet_y: float,
+                   manifold_min_width: float, manifold_max_width: float,
+                   inlet_coords: Tuple[float, float], outlet_coords: Tuple[float, float],
+                   port_radius: float, **kwargs) -> List[dict]:
+        raise NotImplementedError
+
+
+class TrapezoidalTrunk(TrunkGeometry):
+    """The original trapezoidal/rectangular manifold trunk."""
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "trapezoidal"
+
+    def get_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y,
+                   manifold_min_width, manifold_max_width,
+                   inlet_coords, outlet_coords, port_radius, **kwargs):
+        layout = []
+        # INLET TRUNK
+        in_tl = (aa_x_min, dist_inlet_y)
+        in_tr = (aa_x_max, dist_inlet_y)
+        in_br = (aa_x_max, dist_inlet_y - manifold_min_width)
+        in_bl = (aa_x_min, dist_inlet_y - manifold_max_width)
+        layout.append({'type': 'polygon', 'points': [in_tl, in_tr, in_br, in_bl]})
+
+        t_upper, _ = _get_tangent_points(inlet_coords, port_radius, in_tl)
+        _, t_lower = _get_tangent_points(inlet_coords, port_radius, in_bl)
+        layout.append({'type': 'polygon', 'points': [t_upper, in_tl, in_bl, t_lower, inlet_coords]})
+
+        # OUTLET TRUNK
+        out_bl = (aa_x_min, dist_outlet_y)
+        out_br = (aa_x_max, dist_outlet_y)
+        out_tr = (aa_x_max, dist_outlet_y + manifold_max_width)
+        out_tl = (aa_x_min, dist_outlet_y + manifold_min_width)
+        layout.append({'type': 'polygon', 'points': [out_bl, out_br, out_tr, out_tl]})
+
+        t_lower, _ = _get_tangent_points(outlet_coords, port_radius, out_br)
+        _, t_upper = _get_tangent_points(outlet_coords, port_radius, out_tr)
+        layout.append({'type': 'polygon', 'points': [t_lower, out_br, out_tr, t_upper, outlet_coords]})
+
+        return layout
+
+
+class SerpentineTrunk(TrunkGeometry):
+    """A serpentine channel trunk that snakes within the manifold rectangle.
+
+    The user specifies:
+      - serpentine_trunk_channel_width : width of the serpentine channel
+      - serpentine_trunk_total_length  : desired total series path length
+
+    The rectangular trunk area is defined by:
+      - width  = aa_x_max - aa_x_min   (electrode_x)
+      - height = manifold_max_width
+
+    The turn radius is auto-calculated so the serpentine fits inside.
+    """
+
+    ARC_SEGMENTS = 16  # polygon approximation for semicircular turns
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "serpentine"
+
+    def validate(self, **kwargs):
+        cw = kwargs.get('serpentine_trunk_channel_width', 3.0)
+        total_len = kwargs.get('serpentine_trunk_total_length', 300.0)
+        manifold_max_width = kwargs.get('manifold_max_width', 15.0)
+        electrode_x = kwargs.get('electrode_x', 130.0)
+
+        if cw <= 0:
+            raise ValueError("Serpentine trunk channel width must be > 0.")
+        if total_len <= 0:
+            raise ValueError("Serpentine trunk total length must be > 0.")
+        if cw > manifold_max_width:
+            raise ValueError(
+                f"Serpentine trunk channel width ({cw}) exceeds manifold height ({manifold_max_width}).")
+
+    @staticmethod
+    def compute_geometry(electrode_x, manifold_max_width, channel_width, total_length):
+        """Compute the number of passes and turn radius.
+
+        Returns (n_passes, turn_radius, actual_total_length).
+        Raises ValueError when the path cannot fit.
+        """
+        if electrode_x <= 0 or manifold_max_width <= 0:
+            raise ValueError("Electrode width and manifold height must be > 0.")
+
+        # Minimum passes needed to achieve the total length
+        n_passes = max(1, math.ceil(total_length / electrode_x))
+
+        # Iteratively find n_passes that fits in the available height
+        while True:
+            if n_passes == 1:
+                # Single pass — just a straight channel, no turns needed
+                turn_radius = 0.0
+                break
+
+            n_turns = n_passes - 1
+            # Available height for channels + turns
+            # n_passes channels of channel_width stacked, plus n_turns gaps
+            # Each gap contains a semicircular turn whose outer diameter = 2*(turn_radius + channel_width)
+            # The channel centers are spaced by (channel_width + 2*turn_radius)
+            # Total height = n_passes * channel_width + n_turns * 2 * turn_radius
+            # Solve: manifold_max_width = n_passes * channel_width + n_turns * 2 * turn_radius
+            remaining = manifold_max_width - n_passes * channel_width
+            if remaining < 0:
+                raise ValueError(
+                    f"Cannot fit {n_passes} passes of {channel_width}mm channel in "
+                    f"{manifold_max_width}mm manifold height. "
+                    f"Reduce total path length or channel width, or increase manifold max width.")
+
+            turn_radius = remaining / (2.0 * n_turns)
+
+            if turn_radius < 0:
+                raise ValueError(
+                    "Computed turn radius is negative. Reduce total path length or channel width.")
+
+            break
+
+        # Compute actual total path length (centerline)
+        straight_length = n_passes * electrode_x
+        turn_length = (n_passes - 1) * math.pi * (turn_radius + channel_width / 2.0) if n_passes > 1 else 0
+        actual_total_length = straight_length + turn_length
+
+        return n_passes, turn_radius, actual_total_length
+
+    def _build_serpentine_polygon(self, x_start, x_end, y_start, channel_width,
+                                  n_passes, turn_radius, direction_y):
+        """Build a closed polygon for the serpentine channel.
+
+        direction_y: -1 for inlet trunk (serpentine goes downward from dist_inlet_y),
+                     +1 for outlet trunk (serpentine goes upward from dist_outlet_y).
+        """
+        cw = channel_width
+        spacing = cw + 2 * turn_radius
+        r_outer = turn_radius + cw
+        r_inner = turn_radius
+        
+        bound_A = []
+        bound_B = []
+
+        for p in range(n_passes):
+            # The last pass always goes left (starts right, ends left).
+            # This ensures the open end of the last pass (which has no turn) is on the left side,
+            # correctly aligning with the inlet port.
+            going_right = ((n_passes - 1 - p) % 2 != 0)
+
+            y_channel_top = y_start + direction_y * p * spacing
+            y_center = y_channel_top + direction_y * cw / 2.0
+            y_inner = y_center - direction_y * cw / 2.0
+            y_outer = y_center + direction_y * cw / 2.0
+
+            if going_right:
+                straight_x1 = x_start + (r_outer if p > 0 else 0)
+                straight_x2 = x_end - (r_outer if p < n_passes - 1 else 0)
+                
+                bound_A.append((straight_x1, y_inner))
+                bound_A.append((straight_x2, y_inner))
+                
+                bound_B.append((straight_x1, y_outer))
+                bound_B.append((straight_x2, y_outer))
+                
+                if p < n_passes - 1:
+                    turn_cx = x_end - r_outer
+                    turn_cy = y_center + direction_y * (cw / 2.0 + turn_radius)
+                    
+                    if direction_y < 0:
+                        start_angle, end_angle = math.pi / 2, -math.pi / 2
+                    else:
+                        start_angle, end_angle = -math.pi / 2, math.pi / 2
+                        
+                    arc_A, arc_B = [], []
+                    for i in range(self.ARC_SEGMENTS + 1):
+                        t = i / self.ARC_SEGMENTS
+                        angle = start_angle + t * (end_angle - start_angle)
+                        arc_A.append((
+                            turn_cx + r_outer * math.cos(angle),
+                            turn_cy + r_outer * math.sin(angle)
+                        ))
+                        arc_B.append((
+                            turn_cx + r_inner * math.cos(angle),
+                            turn_cy + r_inner * math.sin(angle)
+                        ))
+                    
+                    bound_A.extend(arc_A)
+                    bound_B.extend(arc_B)
+            else:
+                # going left
+                straight_x1 = x_end - (r_outer if p > 0 else 0)
+                straight_x2 = x_start + (r_outer if p < n_passes - 1 else 0)
+                
+                bound_A.append((straight_x1, y_inner))
+                bound_A.append((straight_x2, y_inner))
+                
+                bound_B.append((straight_x1, y_outer))
+                bound_B.append((straight_x2, y_outer))
+                
+                if p < n_passes - 1:
+                    turn_cx = x_start + r_outer
+                    turn_cy = y_center + direction_y * (cw / 2.0 + turn_radius)
+                    
+                    if direction_y < 0:
+                        start_angle, end_angle = math.pi / 2, 3 * math.pi / 2
+                    else:
+                        start_angle, end_angle = -math.pi / 2, -3 * math.pi / 2
+                        
+                    arc_A, arc_B = [], []
+                    for i in range(self.ARC_SEGMENTS + 1):
+                        t = i / self.ARC_SEGMENTS
+                        angle = start_angle + t * (end_angle - start_angle)
+                        arc_A.append((
+                            turn_cx + r_outer * math.cos(angle),
+                            turn_cy + r_outer * math.sin(angle)
+                        ))
+                        arc_B.append((
+                            turn_cx + r_inner * math.cos(angle),
+                            turn_cy + r_inner * math.sin(angle)
+                        ))
+                    
+                    bound_A.extend(arc_A)
+                    bound_B.extend(arc_B)
+            
+            if p < n_passes - 1:
+                bound_A, bound_B = bound_B, bound_A
+
+        bound_B.reverse()
+        polygon_pts = bound_A + bound_B
+        polygon_pts.append(polygon_pts[0])
+
+        return {'type': 'polygon', 'points': polygon_pts}
+
+    def get_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y,
+                   manifold_min_width, manifold_max_width,
+                   inlet_coords, outlet_coords, port_radius, **kwargs):
+        cw = kwargs.get('serpentine_trunk_channel_width', 3.0)
+        total_len = kwargs.get('serpentine_trunk_total_length', 300.0)
+
+        electrode_x = aa_x_max - aa_x_min
+
+        n_passes, turn_radius, actual_len = self.compute_geometry(
+            electrode_x, manifold_max_width, cw, total_len
+        )
+
+        spacing = cw + 2 * turn_radius
+
+        layout = []
+
+        # --- INLET TRUNK ---
+        # Serpentine goes downward from dist_inlet_y.
+        # Pass 0 is at dist_inlet_y (connects to distribution channels).
+        # Pass n-1 is the furthest down (connects to port via funnel).
+        inlet_serp = self._build_serpentine_polygon(
+            x_start=aa_x_min, x_end=aa_x_max,
+            y_start=dist_inlet_y,
+            channel_width=cw, n_passes=n_passes,
+            turn_radius=turn_radius, direction_y=-1
+        )
+        layout.append(inlet_serp)
+
+        # Funnel: connect port to the LAST pass (far from electrode)
+        last_pass_idx = n_passes - 1
+        last_pass_y_inner = dist_inlet_y - last_pass_idx * spacing  # near-electrode edge of last pass
+        last_pass_y_outer = last_pass_y_inner - cw                  # far-from-electrode edge
+
+        # The last pass always goes left, meaning its open end is on the left (aa_x_min).
+        # We connect the port funnel to the left side where the flow enters.
+        inlet_funnel_x = aa_x_min
+
+        serp_entry_top = (inlet_funnel_x, last_pass_y_inner)
+        serp_entry_bot = (inlet_funnel_x, last_pass_y_outer)
+        try:
+            t_upper, _ = _get_tangent_points(inlet_coords, port_radius, serp_entry_top)
+            _, t_lower = _get_tangent_points(inlet_coords, port_radius, serp_entry_bot)
+            layout.append({'type': 'polygon', 'points': [
+                t_upper, serp_entry_top, serp_entry_bot, t_lower, inlet_coords
+            ]})
+        except ValueError:
+            pass  # Port overlaps entry — skip funnel
+
+        # --- OUTLET TRUNK ---
+        # Serpentine goes upward from dist_outlet_y.
+        # Pass 0 is at dist_outlet_y (connects to distribution channels).
+        # Pass n-1 is the furthest up (connects to port via funnel).
+        outlet_serp = self._build_serpentine_polygon(
+            x_start=aa_x_min, x_end=aa_x_max,
+            y_start=dist_outlet_y,
+            channel_width=cw, n_passes=n_passes,
+            turn_radius=turn_radius, direction_y=1
+        )
+        
+        # Mirror all X coordinates about the electrode center to make the 
+        # outlet path a horizontal reflection of the inlet path.
+        x_center = (aa_x_min + aa_x_max) / 2.0
+        mirrored_pts = [(2 * x_center - x, y) for (x, y) in outlet_serp['points']]
+        # Reversing the list is CRITICAL to restore the polygon winding order 
+        # (clockwise vs counter-clockwise) which mirroring reversed.
+        outlet_serp['points'] = mirrored_pts[::-1]
+        layout.append(outlet_serp)
+
+        # Funnel: connect port to the LAST pass (far from electrode).
+        last_pass_y_inner_out = dist_outlet_y + last_pass_idx * spacing  # near-electrode edge
+        last_pass_y_outer_out = last_pass_y_inner_out + cw               # far-from-electrode edge
+
+        # The last pass went left (started aa_x_max, ended aa_x_min).
+        # After mirroring horizontally, it goes right (starts aa_x_min, ends aa_x_max).
+        # We connect the port funnel to the open end of this pass (aa_x_max).
+        outlet_funnel_x = aa_x_max
+
+        # Connect port to the entry edge of the last pass
+        serp_exit_bot = (outlet_funnel_x, last_pass_y_inner_out)
+        serp_exit_top = (outlet_funnel_x, last_pass_y_outer_out)
+        try:
+            t_lower, _ = _get_tangent_points(outlet_coords, port_radius, serp_exit_bot)
+            _, t_upper = _get_tangent_points(outlet_coords, port_radius, serp_exit_top)
+            layout.append({'type': 'polygon', 'points': [
+                t_lower, serp_exit_bot, serp_exit_top, t_upper, outlet_coords
+            ]})
+        except ValueError:
+            pass  # Port overlaps exit — skip funnel
+
+        return layout
+
+
+TRUNK_GEOMETRIES = {
+    "trapezoidal": TrapezoidalTrunk,
+    "serpentine": SerpentineTrunk,
+}
+
 class ManifoldPattern:
     """Base class for all manifold distribution patterns."""
     
@@ -38,8 +383,22 @@ class ManifoldPattern:
                          manifold_min_width: float, manifold_max_width: float,
                          inlet_coords: Tuple[float, float], outlet_coords: Tuple[float, float],
                          port_radius: float, **kwargs) -> List[dict]:
-        """Return coordinate layout for the manifold trunks."""
-        raise NotImplementedError
+        """Return coordinate layout for the manifold trunks.
+        
+        Delegates to the selected TrunkGeometry implementation.
+        """
+        trunk_type = kwargs.get('trunk_geometry', 'trapezoidal')
+        trunk_cls = TRUNK_GEOMETRIES.get(trunk_type, TrapezoidalTrunk)
+        trunk = trunk_cls()
+        trunk.validate(**kwargs, manifold_max_width=manifold_max_width,
+                       electrode_x=aa_x_max - aa_x_min)
+        return trunk.get_layout(
+            aa_x_min=aa_x_min, aa_x_max=aa_x_max,
+            dist_inlet_y=dist_inlet_y, dist_outlet_y=dist_outlet_y,
+            manifold_min_width=manifold_min_width, manifold_max_width=manifold_max_width,
+            inlet_coords=inlet_coords, outlet_coords=outlet_coords,
+            port_radius=port_radius, **kwargs
+        )
 
     def build_fingers(self, **kwargs) -> Sketch:
         """Build the flow channels sketch from the layout."""
@@ -105,27 +464,7 @@ class StraightFingerPattern(ManifoldPattern):
             current_x += width
         return layout
 
-    def get_trunk_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs) -> List[dict]:
-        layout = []
-        # INLET TRUNK
-        in_tl, in_tr = (aa_x_min, dist_inlet_y), (aa_x_max, dist_inlet_y)
-        in_br, in_bl = (aa_x_max, dist_inlet_y - manifold_min_width), (aa_x_min, dist_inlet_y - manifold_max_width)
-        layout.append({'type': 'polygon', 'points': [in_tl, in_tr, in_br, in_bl]})
-        
-        t_upper, _ = _get_tangent_points(inlet_coords, port_radius, in_tl)
-        _, t_lower = _get_tangent_points(inlet_coords, port_radius, in_bl)
-        layout.append({'type': 'polygon', 'points': [t_upper, in_tl, in_bl, t_lower, inlet_coords]})
-
-        # OUTLET TRUNK
-        out_bl, out_br = (aa_x_min, dist_outlet_y), (aa_x_max, dist_outlet_y)
-        out_tr, out_tl = (aa_x_max, dist_outlet_y + manifold_max_width), (aa_x_min, dist_outlet_y + manifold_min_width)
-        layout.append({'type': 'polygon', 'points': [out_bl, out_br, out_tr, out_tl]})
-
-        t_lower, _ = _get_tangent_points(outlet_coords, port_radius, out_br)
-        _, t_upper = _get_tangent_points(outlet_coords, port_radius, out_tr)
-        layout.append({'type': 'polygon', 'points': [t_lower, out_br, out_tr, t_upper, outlet_coords]})
-        
-        return layout
+    # Trunk layout now handled by ManifoldPattern base class via TrunkGeometry delegation
 
 
 class SerpentineFingerPattern(StraightFingerPattern):
@@ -394,9 +733,8 @@ class HierarchicalBranchingPattern(ManifoldPattern):
         root_mode = kwargs.get('root_mode', 'segment')
         if root_mode == 'point':
             return []
-            
-        pattern = StraightFingerPattern()
-        return pattern.get_trunk_layout(aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs)
+        # Delegate to base class which uses TrunkGeometry system
+        return super().get_trunk_layout(aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y, manifold_min_width, manifold_max_width, inlet_coords, outlet_coords, port_radius, **kwargs)
 
 
 
@@ -407,5 +745,3 @@ PATTERNS = {
     "hierarchical_branching": HierarchicalBranchingPattern,
 }
 
-class HierarchicalBranchingPattern(ManifoldPattern):
-    pass
