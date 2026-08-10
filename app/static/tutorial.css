@@ -1,0 +1,103 @@
+#tutorial-highlighter {
+    position: absolute;
+    border: 2px solid var(--accent-green);
+    border-radius: 4px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.7);
+    pointer-events: none; /* Let clicks pass through to the highlighted element */
+    z-index: 9998;
+    transition: all 0.3s ease;
+    display: none;
+}
+
+#tutorial-tooltip {
+    position: absolute;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--accent-green);
+    color: var(--text-light);
+    border-radius: 8px;
+    padding: 20px;
+    width: 320px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    z-index: 9999;
+    display: none;
+    transition: opacity 0.3s ease, top 0.3s ease, left 0.3s ease;
+    font-size: 0.95em;
+    line-height: 1.5;
+}
+
+#tutorial-tooltip.tutorial-modal-center {
+    position: fixed;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%);
+}
+
+#tutorial-tooltip h3 {
+    margin-top: 0;
+    color: var(--accent-green);
+    margin-bottom: 12px;
+    font-size: 1.2em;
+}
+
+.tutorial-btn-group {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    align-items: center;
+}
+
+.tutorial-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: background 0.2s;
+}
+
+.tutorial-btn:hover {
+    background: rgba(35, 177, 77, 0.2);
+    border-color: var(--accent-green);
+}
+
+.tutorial-btn.primary {
+    background: var(--accent-green);
+    border-color: var(--accent-green);
+    color: white;
+    font-weight: bold;
+}
+
+.tutorial-btn.primary:hover {
+    filter: brightness(1.1);
+}
+
+.tutorial-close {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 1.2em;
+    padding: 0;
+}
+
+.tutorial-close:hover {
+    color: white;
+}
+
+.tutorial-step-counter {
+    font-size: 0.85em;
+    color: #888;
+}
+
+#tutorial-overlay-blocker {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 9997;
+    display: none;
+    cursor: pointer;
+}

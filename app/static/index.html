@@ -18,8 +18,8 @@
         .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         h2 { margin: 0; color: var(--accent-green); font-weight: 600; }
         
-        #toggle-json-btn { width: auto; padding: 5px 10px; margin: 0; font-size: 0.8em; background: transparent; border: 1px solid var(--accent-green); color: var(--accent-green); border-radius: 4px; cursor: pointer; }
-        #toggle-json-btn:hover { background: rgba(35, 177, 77, 0.1); }
+        #toggle-json-btn, #start-tutorial-btn { width: auto; padding: 5px 10px; margin: 0; font-size: 0.8em; background: transparent; border: 1px solid var(--accent-green); color: var(--accent-green); border-radius: 4px; cursor: pointer; }
+        #toggle-json-btn:hover, #start-tutorial-btn:hover { background: rgba(35, 177, 77, 0.1); }
         
         #json-import-section { display: none; margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; border-left: 3px solid #D4AF37; }
         #json-input { width: 100%; box-sizing: border-box; background: #222; color: #23B14D; border: 1px solid #555; font-family: monospace; font-size: 0.85em; padding: 8px; border-radius: 4px; resize: vertical; }
@@ -118,6 +118,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link rel="stylesheet" href="/static/tutorial.css">
 </head>
 <body>
 
@@ -127,10 +128,13 @@
 <div id="sidebar">
     <div class="header-container">
         <h2>Build a Batt</h2>
-        <button type="button" id="toggle-json-btn">{ } JSON</button>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" id="start-tutorial-btn">Help / Tutorial</button>
+            <button type="button" id="toggle-json-btn">{ } JSON</button>
+        </div>
     </div>
     
-    <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+    <div id="presets-container" style="display: flex; gap: 5px; margin-bottom: 15px;">
         <button type="button" class="preset-btn" onclick="applyPreset('MIT Gen2')">MIT Gen2</button>
         <button type="button" class="preset-btn" onclick="applyPreset('FBRC Large Format')">FBRC Large Format</button>
         <button type="button" class="preset-btn" onclick="applyPreset('Big Stack')">Big Stack</button>
@@ -1334,5 +1338,6 @@
         else alert("Please generate an assembly first.");
     });
 </script>
+<script src="/static/tutorial.js"></script>
 </body>
 </html>
