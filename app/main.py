@@ -11,6 +11,10 @@ from build123d import export_stl, export_step, ExportDXF, extrude
 app = FastAPI(title="Build a Batt API")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
+# Mount MkDocs build output
+if os.path.exists("site"):
+    app.mount("/docs", StaticFiles(directory="site", html=True), name="docs")
+
 # uvicorn app.main:app --reload
 
 class CellParameters(BaseModel):

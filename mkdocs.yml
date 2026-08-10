@@ -27,6 +27,13 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/build_guide.css
+
+extra_javascript:
+  - https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
+  - https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js
+  - https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js
+  - javascripts/build_guide_v2.js
 
 nav:
   - Home: index.md
