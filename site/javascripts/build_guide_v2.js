@@ -219,11 +219,17 @@ async function generateAndLoadParts(params) {
         targetZOffsets[mesh.uuid] = 0;
 
         if (item.grommets && loadedGeoms["grommet"]) {
+            const gGeom = loadedGeoms["grommet"];
+            if (!gGeom.boundingBox) gGeom.computeBoundingBox();
+            const gThick = gGeom.boundingBox.max.z - gGeom.boundingBox.min.z;
+            const targetThick = mesh.userData.thickness;
+            const zScale = targetThick / gThick;
+
             layoutParams.ports.forEach(pos => {
                 const cx = pos[0] - layoutParams.plate_x / 2;
                 const cy = pos[1] - layoutParams.plate_y / 2;
                 const gMat = new THREE.MeshStandardMaterial({ color: materialColors["grommet"], roughness: 0.6 });
-                const gMesh = new THREE.Mesh(loadedGeoms["grommet"], gMat);
+                const gMesh = new THREE.Mesh(gGeom, gMat);
                 
                 let gCx = cx; let gCy = cy;
                 if (item.rotX) gCy = -gCy;
@@ -234,6 +240,7 @@ async function generateAndLoadParts(params) {
                 if (item.rotX) gMesh.rotation.x = item.rotX;
                 if (item.rotY) gMesh.rotation.y = item.rotY;
                 if (item.scaleY) gMesh.scale.y = item.scaleY;
+                gMesh.scale.z = zScale;
                 
                 gMesh.userData.parentMesh = mesh; 
                 parts["grommets"].push(gMesh);
@@ -316,11 +323,18 @@ function setStepState(stepId) {
     currentStepId = stepId;
     hideAllLabels();
     
-    Object.values(parts).forEach(arr => {
-        arr.forEach(m => { m.visible = false; targetZOffsets[m.uuid] = 0; m.position.z = 0; });
-    });
+    // Do NOT reset visibility if we are progressing through stack steps, to allow smooth falling animations
+    // Only reset if jumping around (for simplicity, we always hide parts that shouldn't be visible later)
+    let isOverview = (stepId === "step-0" || stepId === "step-1");
+    let isHardware = (stepId === "step-2");
+    let isBase = (stepId === "step-3");
+    let isStack = stepId.startsWith("step-stack-");
+    let isTorque = (stepId === "step-5");
+    let isPlumbing = (stepId === "step-6");
 
-    if (stepId === "step-0" || stepId === "step-1") {
+    parts["overview"].forEach(m => m.visible = isOverview);
+    
+    if (isOverview) {
         let totalWidth = 0;
         parts["overview"].forEach(mesh => {
             mesh.geometry.computeBoundingBox();
@@ -329,67 +343,105 @@ function setStepState(stepId) {
         
         let xOffset = -totalWidth / 2;
         parts["overview"].forEach(mesh => {
-            mesh.visible = true;
             mesh.geometry.computeBoundingBox();
             const w = mesh.geometry.boundingBox.max.x - mesh.geometry.boundingBox.min.x;
-            
             mesh.position.set(xOffset + w / 2, 0, 0);
             targetZOffsets[mesh.uuid] = 0;
-            
             xOffset += w * 1.2;
             createLabel(`label_${mesh.userData.name}`, mesh.userData.name.replace('_', ' ').toUpperCase());
         });
-    } else if (stepId === "step-2") {
+    }
+
+    let maxVisibleIdx = -1;
+    let showGrommetsFor = -1;
+
+    if (isBase) {
+        maxVisibleIdx = 0;
+    } else if (isStack) {
+        const p = stepId.split("-");
+        maxVisibleIdx = parseInt(p[2]);
+        if (p.length > 3 && p[3].startsWith("grommet")) {
+            showGrommetsFor = maxVisibleIdx;
+        }
+    } else if (isTorque || isPlumbing) {
+        maxVisibleIdx = parts["stack"].length - 1;
+        showGrommetsFor = maxVisibleIdx;
+    }
+
+    if (isHardware) {
+        parts["stack"].forEach(m => m.visible = false);
+        parts["grommets"].forEach(m => m.visible = false);
+        parts["nuts_top"].forEach(m => m.visible = false);
         parts["bolts"].forEach(b => { b.visible = true; targetZOffsets[b.uuid] = 0; });
         parts["nuts_bottom"].forEach(n => { n.visible = true; targetZOffsets[n.uuid] = 40; n.position.z = 100; });
-    } else if (stepId === "step-3") {
-        parts["bolts"].forEach(b => { b.visible = true; targetZOffsets[b.uuid] = 0; b.position.z = 0; });
-        parts["nuts_bottom"].forEach(n => { n.visible = true; targetZOffsets[n.uuid] = -8; n.position.z = -8; });
-        
-        const ep = parts["stack"][0];
-        ep.visible = true;
-        targetZOffsets[ep.uuid] = ep.rotation.x !== 0 ? ep.userData.thickness : 0;
-        ep.position.z = 150;
-    } else if (stepId === "step-4" || stepId === "step-5" || stepId === "step-6") {
-        parts["bolts"].forEach(b => { b.visible = true; targetZOffsets[b.uuid] = 0; });
-        parts["nuts_bottom"].forEach(n => { n.visible = true; targetZOffsets[n.uuid] = -8; n.position.z = -8; });
-        
+    } else if (maxVisibleIdx >= 0) {
+        parts["bolts"].forEach(b => {
+            b.visible = true;
+            if (b.position.z === 0 || b.position.z === 100) b.position.z = -10;
+            targetZOffsets[b.uuid] = 0;
+        });
+        parts["nuts_bottom"].forEach(n => { n.visible = true; targetZOffsets[n.uuid] = -8; if (n.position.z > 0) n.position.z = -8; });
+
         let zCursor = 0;
-        let explodeFactor = stepId === "step-4" ? 25 : 0; 
-        
         parts["stack"].forEach((mesh, idx) => {
-            mesh.visible = true;
+            if (idx > maxVisibleIdx) {
+                mesh.visible = false;
+                return;
+            }
             
             let contribution = mesh.userData.thickness;
             let meshTargetZ = zCursor + (mesh.rotation.x !== 0 ? contribution : 0);
             
-            targetZOffsets[mesh.uuid] = meshTargetZ + (idx * explodeFactor);
-            if (stepId === "step-4" && mesh.position.z === 0) {
-                mesh.position.z = 200 + (idx * 50);
+            if (!mesh.visible) {
+                mesh.position.z = 200; // start high up for falling animation
+                mesh.position.x = 0;
+                mesh.position.y = 0;
+                if (mesh.userData.name === "flow_frame" && mesh.scale.y === -1) {
+                    mesh.rotation.y = Math.PI; // Start flipped
+                    mesh.userData.animatingRotY = true;
+                }
             }
+            mesh.visible = true;
+            targetZOffsets[mesh.uuid] = meshTargetZ;
             zCursor += contribution;
-            
-            if (stepId === "step-4" || stepId === "step-5") {
+
+            if ((isStack || isBase) && idx === maxVisibleIdx && showGrommetsFor === -1) {
                 createLabel(`label_${mesh.uuid}`, mesh.userData.name.replace('_', ' ').toUpperCase());
             }
         });
 
         parts["grommets"].forEach(g => {
-            g.visible = true;
-            const p = g.userData.parentMesh;
-            targetZOffsets[g.uuid] = targetZOffsets[p.uuid];
-            if (stepId === "step-4" && g.position.z === 0) {
-                g.position.z = p.position.z;
+            const parentIdx = g.userData.parentMesh.userData.stackIndex;
+            if (parentIdx < maxVisibleIdx || (parentIdx === maxVisibleIdx && showGrommetsFor === maxVisibleIdx)) {
+                if (!g.visible) {
+                    g.position.z = 200;
+                }
+                g.visible = true;
+                targetZOffsets[g.uuid] = targetZOffsets[g.userData.parentMesh.uuid];
+            } else {
+                g.visible = false;
             }
         });
-        
-        parts["nuts_top"].forEach(n => { 
-            if (stepId === "step-5" || stepId === "step-6") {
+
+        if (isStack && showGrommetsFor === maxVisibleIdx) {
+            createLabel(`label_grommets_${maxVisibleIdx}`, "GROMMETS");
+        }
+
+        if (isTorque || isPlumbing) {
+            parts["nuts_top"].forEach(n => { 
+                if (!n.visible) n.position.z = 200;
                 n.visible = true; 
-                targetZOffsets[n.uuid] = zCursor + 5; 
-                if(n.position.z === 0) n.position.z = zCursor + 50;
-            }
-        });
+                targetZOffsets[n.uuid] = zCursor; 
+            });
+        } else {
+            parts["nuts_top"].forEach(n => { n.visible = false; });
+        }
+    } else {
+        parts["stack"].forEach(m => m.visible = false);
+        parts["bolts"].forEach(m => m.visible = false);
+        parts["grommets"].forEach(m => m.visible = false);
+        parts["nuts_bottom"].forEach(m => m.visible = false);
+        parts["nuts_top"].forEach(m => m.visible = false);
     }
 }
 
@@ -411,11 +463,27 @@ function animate() {
                 updateLabelPosition(`label_${mesh.userData.name}`, mesh, 0, layoutParams.plate_y / 2 + 30);
             });
         }
-    } else if (currentStepId === "step-4" || currentStepId === "step-5") {
+    } else if (currentStepId.startsWith("step-stack-") || currentStepId === "step-3") {
         if (layoutParams) {
             parts["stack"].forEach(mesh => {
+                if (mesh.userData.animatingRotY) {
+                    mesh.rotation.y += (0 - mesh.rotation.y) * 0.05;
+                    if (Math.abs(mesh.rotation.y) < 0.01) {
+                        mesh.rotation.y = 0;
+                        mesh.userData.animatingRotY = false;
+                    }
+                }
                 updateLabelPosition(`label_${mesh.uuid}`, mesh, layoutParams.plate_x / 2 + 30, 0);
             });
+            const p = currentStepId.split("-");
+            if (p.length > 2) {
+                const idx = parseInt(p[2]);
+                if (p.length > 3 && p[3].startsWith("grommet")) {
+                    if (parts["stack"][idx]) {
+                        updateLabelPosition(`label_grommets_${idx}`, parts["stack"][idx], layoutParams.plate_x / 2 + 30, 0);
+                    }
+                }
+            }
         }
     }
 
