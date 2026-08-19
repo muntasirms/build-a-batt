@@ -1,6 +1,6 @@
 site_name: Build a Batt
 site_description: Parametric Flow Battery Generator
-site_author: FBRC
+site_author: Stygian Energy
 
 theme:
   name: material
