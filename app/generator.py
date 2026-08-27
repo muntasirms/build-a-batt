@@ -413,6 +413,16 @@ class FlowCellGenerator:
                 with Locations(self.all_port_coords): Circle(self.cc_port_bore_diameter / 2)
         return sketch.sketch
 
+    def generate_separator(self) -> Sketch:
+        plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
+        with BuildSketch() as sketch:
+            with Locations((self.plate_x/2, self.plate_y/2)): Rectangle(self.plate_x, self.plate_y)
+            fillet(sketch.vertices(), radius=plate_fillet)
+            with BuildSketch(mode=Mode.SUBTRACT):
+                with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
+                with Locations(self.all_port_coords): Circle(self.port_dia / 2)
+        return sketch.sketch
+
     def generate_end_plate_sketch(self) -> Sketch:
         fillet_r = min(self.plate_x + self.endplate_x_offset, self.plate_y + self.endplate_y_offset) * self.fillet_ratio
         with BuildSketch() as sketch:

@@ -113,36 +113,72 @@ async def generate_cell(params: CellParameters):
     gasket_2d = gen.generate_gasket()
     endplate_cc_2d = gen.generate_current_collector()
     bipolar_cc_2d = gen.generate_bipolar_current_collector()
+    separator_2d = gen.generate_separator()
     end_plate_2d = gen.generate_end_plate_sketch()
     grommet_2d = gen.generate_grommet()
 
     gasket_3d = extrude(gasket_2d, amount=1.0)
     endplate_cc_3d = extrude(endplate_cc_2d, amount=2.0)
     bipolar_cc_3d = extrude(bipolar_cc_2d, amount=3.0)
+    separator_3d = extrude(separator_2d, amount=0.1)
     grommet_3d = gen.generate_grommet_part()
 
-    # Export remaining STLs for the web viewer
+    # Export flat STLs for the web viewer
     export_stl(endplate_cc_3d, f"{temp_dir}/endplate_cc.stl")
     export_stl(gasket_3d, f"{temp_dir}/gasket.stl")
     export_stl(flow_frame, f"{temp_dir}/flow_frame.stl")
     export_stl(bipolar_cc_3d, f"{temp_dir}/bipolar_cc.stl")
+    export_stl(separator_3d, f"{temp_dir}/separator.stl")
     export_stl(grommet_3d, f"{temp_dir}/grommet.stl")
 
-    # Export remaining STEPs for fluid simulation
-    export_step(flow_frame, f"{temp_dir}/flow_frame.step")
-    export_step(flow_field, f"{temp_dir}/flow_field_fluid_domain.step")
+    # Organize ZIP exports into "part design files" directory
+    zip_dir = f"{temp_dir}/part design files"
+    os.makedirs(zip_dir, exist_ok=True)
 
-    # Export 2D DXFs for laser/waterjet cutting
-    for part_2d, name in zip([gasket_2d, endplate_cc_2d, bipolar_cc_2d, end_plate_2d, grommet_2d], 
-                           ["gasket", "endplate_cc", "bipolar_cc", "end_plate", "grommet"]):
+    parts_data = [
+        ("gasket", gasket_2d, gasket_3d),
+        ("endplate_cc", endplate_cc_2d, endplate_cc_3d),
+        ("bipolar_cc", bipolar_cc_2d, bipolar_cc_3d),
+        ("separator", separator_2d, separator_3d),
+        ("grommet", grommet_2d, grommet_3d),
+    ]
+
+    for name, part_2d, part_3d in parts_data:
+        part_dir = f"{zip_dir}/{name}"
+        os.makedirs(part_dir, exist_ok=True)
+        export_stl(part_3d, f"{part_dir}/{name}.stl")
+        export_step(part_3d, f"{part_dir}/{name}.step")
         export_dxf = ExportDXF()
         export_dxf.add_shape(part_2d)
-        export_dxf.write(f"{temp_dir}/{name}.dxf")
+        export_dxf.write(f"{part_dir}/{name}.dxf")
+
+    # flow_frame is special (no 2d)
+    ff_dir = f"{zip_dir}/flow_frame"
+    os.makedirs(ff_dir, exist_ok=True)
+    export_stl(flow_frame, f"{ff_dir}/flow_frame.stl")
+    export_step(flow_frame, f"{ff_dir}/flow_frame.step")
+
+    # flow_field_fluid_domain
+    fffd_dir = f"{zip_dir}/flow_field_fluid_domain"
+    os.makedirs(fffd_dir, exist_ok=True)
+    export_step(flow_field, f"{fffd_dir}/flow_field_fluid_domain.step")
+
+    # end_plate is special (has flat/barbed variations, and 2d for dxf)
+    ep_dir = f"{zip_dir}/end_plate"
+    os.makedirs(ep_dir, exist_ok=True)
+    export_stl(end_plate_flat, f"{ep_dir}/end_plate_flat.stl")
+    export_step(end_plate_flat, f"{ep_dir}/end_plate_flat.step")
+    if params.use_hose_barbs:
+        export_stl(end_plate_barbed, f"{ep_dir}/end_plate_barbed.stl")
+        export_step(end_plate_barbed, f"{ep_dir}/end_plate_barbed.step")
+    ep_dxf = ExportDXF()
+    ep_dxf.add_shape(end_plate_2d)
+    ep_dxf.write(f"{ep_dir}/end_plate.dxf")
 
     return {
         "status": "success",
         "session_id": session_id,
-        "files": ["end_plate.stl", "endplate_cc.stl", "gasket.stl", "flow_frame.stl", "bipolar_cc.stl", "grommet.stl"]
+        "files": ["end_plate.stl", "endplate_cc.stl", "gasket.stl", "flow_frame.stl", "bipolar_cc.stl", "separator.stl", "grommet.stl"]
     }
 
 @app.get("/download/{session_id}/{filename}")
@@ -159,7 +195,8 @@ async def download_zip(session_id: str):
         return {"error": "Session directory not found"}
     
     zip_base_path = f"/tmp/{session_id}_build_a_batt"
-    shutil.make_archive(zip_base_path, 'zip', dir_path)
+    # Archive just the 'part design files' directory
+    shutil.make_archive(zip_base_path, 'zip', dir_path, "part design files")
     return FileResponse(f"{zip_base_path}.zip", media_type="application/zip", filename="Build_a_Batt_Manufacturing_Files.zip")
 
 @app.get("/")

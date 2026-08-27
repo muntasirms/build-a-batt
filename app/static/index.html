@@ -989,6 +989,7 @@
         { id: 'g_1',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
         { id: 'ff_1',  file: 'flow_frame.stl',   name: 'Flow Frame (Anode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 },
         { id: 'g_2',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
+        { id: 'sep_1', file: 'separator.stl',    name: 'Separator',          colorHex: '#F5F5F5', colorNum: 0xF5F5F5 },
         { id: 'g_3',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
         { id: 'ff_2',  file: 'flow_frame.stl',   name: 'Flow Frame (Cathode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 },
         { id: 'g_4',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
@@ -996,6 +997,7 @@
         { id: 'g_5',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
         { id: 'ff_3',  file: 'flow_frame.stl',   name: 'Flow Frame (Anode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 },
         { id: 'g_6',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
+        { id: 'sep_2', file: 'separator.stl',    name: 'Separator',          colorHex: '#F5F5F5', colorNum: 0xF5F5F5 },
         { id: 'g_7',   file: 'gasket.stl',       name: 'Gasket',             colorHex: '#23B14D', colorNum: 0x23B14D },
         { id: 'ff_4',  file: 'flow_frame.stl',   name: 'Flow Frame (Cathode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 },
         { id: 'ecc_2', file: 'endplate_cc.stl',  name: 'Endplate CC',        colorHex: '#D4AF37', colorNum: 0xD4AF37 },
@@ -1066,9 +1068,9 @@
             const plate_z_flow = parseFloat(document.getElementById('plate_z_flow').value) || 1.0;
             const thick = {
                 'ep_1': endplate_z, 'ecc_1': 2.0, 'g_1': 1.0, 'ff_1': plate_z_flow,
-                'g_2': 1.0, 'g_3': 1.0, 'ff_2': plate_z_flow, 'g_4': 1.0,
+                'g_2': 1.0, 'sep_1': 0.1, 'g_3': 1.0, 'ff_2': plate_z_flow, 'g_4': 1.0,
                 'bp_1': 3.0, 'g_5': 1.0, 'ff_3': plate_z_flow, 'g_6': 1.0,
-                'g_7': 1.0, 'ff_4': plate_z_flow, 'ecc_2': 2.0, 'ep_2': endplate_z
+                'sep_2': 0.1, 'g_7': 1.0, 'ff_4': plate_z_flow, 'ecc_2': 2.0, 'ep_2': endplate_z
             };
             
             let currentZ = 0;
@@ -1123,6 +1125,9 @@
                         layerGroup.add(drawRect(tab_cx, tab_cy, layout.cc_tab_length, layout.cc_tab_width, partInfo.colorNum, layout, 'tab'));
                         if (partInfo.id === 'ecc_2') layerGroup.scale.y = -1;
                     }
+                } else if (partInfo.id.startsWith('sep')) {
+                    layerGroup.add(drawRect(layout.plate_x/2, layout.plate_y/2, layout.plate_x + layout.cc_offset_x, layout.plate_y + layout.cc_offset_y, partInfo.colorNum, layout, 'plate'));
+                    layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia/2, partInfo.colorNum, layout, 'ports')));
                 }
                 
                 if (partInfo.id === 'ep_1') layerGroup.rotation.x = Math.PI;
@@ -1170,8 +1175,6 @@
             if(data.status === 'success') {
                 currentSession = data.session_id;
                 document.getElementById('parts-list').style.display = 'block';
-                document.getElementById('explode-slider').value = 0;
-                document.getElementById('explode-val').innerText = '0';
                 buildUI();
                 await loadAssembly();
             }
@@ -1243,9 +1246,9 @@
 
         const thick = {
             'ep_1': endplate_z, 'ecc_1': 2.0, 'g_1': 1.0, 'ff_1': plate_z_flow,
-            'g_2': 1.0, 'g_3': 1.0, 'ff_2': plate_z_flow, 'g_4': 1.0,
+            'g_2': 1.0, 'sep_1': 0.1, 'g_3': 1.0, 'ff_2': plate_z_flow, 'g_4': 1.0,
             'bp_1': 3.0, 'g_5': 1.0, 'ff_3': plate_z_flow, 'g_6': 1.0,
-            'g_7': 1.0, 'ff_4': plate_z_flow, 'ecc_2': 2.0, 'ep_2': endplate_z
+            'sep_2': 0.1, 'g_7': 1.0, 'ff_4': plate_z_flow, 'ecc_2': 2.0, 'ep_2': endplate_z
         };
 
         let currentZ = 0;
@@ -1272,7 +1275,10 @@
             const t = thick[partInfo.id];
             currentZ += t / 2;
             mesh.userData.baseZ = currentZ;
-            mesh.position.z = mesh.userData.baseZ;
+            
+            const sliderVal = parseFloat(document.getElementById('explode-slider').value) || 0;
+            mesh.position.z = mesh.userData.baseZ + (i * sliderVal);
+            
             currentZ += t / 2;
             
             scene.add(mesh);
