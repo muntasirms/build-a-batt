@@ -3,6 +3,7 @@ from typing import Tuple, List, Union, Literal
 from build123d import *
 from ocp_vscode import *
 from app.manifold_patterns import PATTERNS
+from app.geometry_exceptions import geometry_step, GeometryStepError
 
 class FlowCellGenerator:
     """
@@ -105,10 +106,14 @@ class FlowCellGenerator:
         self.grommet_outer_diameter = grommet_outer_diameter
         self.grommet_fit_tolerance = grommet_fit_tolerance
         if self.grommet_outer_diameter <= self.port_dia:
-            raise ValueError(
-                "grommet_outer_diameter must be greater than liquid_port_diameter "
-                f"(got grommet_outer_diameter={self.grommet_outer_diameter}, "
-                f"liquid_port_diameter={self.port_dia})"
+            raise GeometryStepError(
+                failed_step="Parameter Validation",
+                method_name="__init__",
+                step_parameters={
+                    "liquid_port_diameter": self.port_dia,
+                    "grommet_outer_diameter": self.grommet_outer_diameter
+                },
+                raw_exception=f"grommet_outer_diameter must be greater than liquid_port_diameter (got grommet_outer_diameter={self.grommet_outer_diameter}, liquid_port_diameter={self.port_dia})"
             )
         self.cc_port_bore_diameter = self.grommet_outer_diameter
 
@@ -368,6 +373,7 @@ class FlowCellGenerator:
             "trunks": trunk_layout
         }
 
+    @geometry_step("Generate Flow Frame", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_wall_thickness", "manifold_channel_depth", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_flow_frame(self) -> Part:
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as base_rect:
@@ -393,6 +399,7 @@ class FlowCellGenerator:
                 extrude(through_holes.sketch, amount=self.plate_z_flow, both=True, mode=Mode.SUBTRACT)
         return part.part
 
+    @geometry_step("Generate Flow Field Domain", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_channel_depth", "manifold_wall_thickness", "port_dia"])
     def generate_flow_field(self) -> Part:
         channel_sketch = self._build_channels_sketch()
         with BuildSketch() as wetted_areas:
@@ -403,6 +410,7 @@ class FlowCellGenerator:
             extrude(wetted_areas.sketch.moved(Location((0, 0, -self.manifold_wall_thickness))), amount=self.plate_z_flow)
         return part.part
 
+    @geometry_step("Generate Bipolar Current Collector 2D Sketch", variables=["plate_x", "plate_y", "fillet_ratio", "bolt_dia", "cc_port_bore_diameter"])
     def generate_bipolar_current_collector(self) -> Sketch:
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as sketch:
@@ -413,6 +421,13 @@ class FlowCellGenerator:
                 with Locations(self.all_port_coords): Circle(self.cc_port_bore_diameter / 2)
         return sketch.sketch
 
+    @geometry_step("Generate Bipolar Current Collector Part (3D)", variables=["plate_x", "plate_y"])
+    def generate_bipolar_current_collector_part(self) -> Part:
+        profile = self.generate_bipolar_current_collector()
+        with BuildPart() as part: extrude(profile, amount=3.0)
+        return part.part
+
+    @geometry_step("Generate Separator 2D Sketch", variables=["plate_x", "plate_y", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_separator(self) -> Sketch:
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as sketch:
@@ -423,6 +438,13 @@ class FlowCellGenerator:
                 with Locations(self.all_port_coords): Circle(self.port_dia / 2)
         return sketch.sketch
 
+    @geometry_step("Generate Separator Part (3D)", variables=["plate_x", "plate_y"])
+    def generate_separator_part(self) -> Part:
+        profile = self.generate_separator()
+        with BuildPart() as part: extrude(profile, amount=0.1)
+        return part.part
+
+    @geometry_step("Generate End Plate 2D Sketch", variables=["plate_x", "plate_y", "endplate_x_offset", "endplate_y_offset", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_end_plate_sketch(self) -> Sketch:
         fillet_r = min(self.plate_x + self.endplate_x_offset, self.plate_y + self.endplate_y_offset) * self.fillet_ratio
         with BuildSketch() as sketch:
@@ -434,11 +456,13 @@ class FlowCellGenerator:
                 with Locations(self.dummy_coords + [self.inlet_coords, self.outlet_coords]): Circle(self.port_dia / 2)
         return sketch.sketch
 
+    @geometry_step("Generate End Plate Flat", variables=["thickness", "endplate_z"])
     def generate_end_plate(self, thickness=12.0) -> Part:
         profile = self.generate_end_plate_sketch()
         with BuildPart() as part: extrude(profile, amount=thickness)
         return part.part
 
+    @geometry_step("Generate End Plate Barbed", variables=["plate_x", "plate_y", "endplate_x_offset", "endplate_y_offset", "fillet_ratio", "bolt_dia", "barb_inner_radius", "barb_total_height", "thickness"])
     def generate_end_plate_with_barbs(self, thickness=12.0) -> Part:
         fillet_r = min(self.plate_x + self.endplate_x_offset, self.plate_y + self.endplate_y_offset) * self.fillet_ratio
         
@@ -475,6 +499,7 @@ class FlowCellGenerator:
 
         return solid_plate.part
 
+    @geometry_step("Generate Gasket 2D Sketch", variables=["plate_x", "plate_y", "gasket_x_offset", "gasket_y_offset", "fillet_ratio", "bolt_dia", "port_dia", "electrode_x", "electrode_y"])
     def generate_gasket(self) -> Sketch:
         fillet_r = min(self.plate_x + self.gasket_x_offset, self.plate_y + self.gasket_y_offset) * self.fillet_ratio
         with BuildSketch() as sketch:
@@ -487,6 +512,13 @@ class FlowCellGenerator:
                 with Locations((self.plate_x/2, self.plate_y/2)): Rectangle(self.electrode_x, self.electrode_y)
         return sketch.sketch
 
+    @geometry_step("Generate Gasket Part (3D)", variables=["plate_x", "plate_y"])
+    def generate_gasket_part(self) -> Part:
+        profile = self.generate_gasket()
+        with BuildPart() as part: extrude(profile, amount=1.0)
+        return part.part
+
+    @geometry_step("Generate Current Collector 2D Sketch", variables=["plate_x", "plate_y", "cc_x_offset", "cc_y_offset", "fillet_ratio", "bolts_per_side", "cc_tab_length", "cc_tab_width", "bolt_dia", "cc_port_bore_diameter", "cc_tab_hole_radius"])
     def generate_current_collector(self) -> Sketch:
         fillet_r = min(self.plate_x + self.cc_x_offset, self.plate_y + self.cc_y_offset) * self.fillet_ratio
         tab_offset_y = self.plate_y / (self.bolts_per_side + 1)
@@ -504,6 +536,13 @@ class FlowCellGenerator:
                 with Locations((tab_cx, tab_cy)): Circle(self.cc_tab_hole_radius)
         return sketch.sketch
 
+    @geometry_step("Generate Current Collector Part (3D)", variables=["plate_x", "plate_y"])
+    def generate_current_collector_part(self) -> Part:
+        profile = self.generate_current_collector()
+        with BuildPart() as part: extrude(profile, amount=2.0)
+        return part.part
+
+    @geometry_step("Generate Grommet 2D Sketch", variables=["grommet_outer_diameter", "grommet_fit_tolerance", "port_dia"])
     def generate_grommet(self) -> Sketch:
         with BuildSketch() as sketch:
             Circle((self.grommet_outer_diameter - self.grommet_fit_tolerance) / 2)
@@ -511,6 +550,7 @@ class FlowCellGenerator:
                 Circle(self.port_dia / 2)
         return sketch.sketch
 
+    @geometry_step("Generate Grommet 3D Part", variables=["thickness", "plate_z_flow"])
     def generate_grommet_part(self, thickness: float = None) -> Part:
         if thickness is None:
             thickness = self.plate_z_flow

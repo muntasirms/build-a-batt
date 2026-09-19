@@ -1,6 +1,7 @@
 import math
 from typing import Tuple, List, Dict, Any
 from build123d import *
+from app.geometry_exceptions import geometry_step
 
 def _get_tangent_points(circle_center, radius, target_point):
     cx, cy = circle_center
@@ -45,6 +46,7 @@ class TrapezoidalTrunk(TrunkGeometry):
     def get_name(cls) -> str:
         return "trapezoidal"
 
+    @geometry_step("Generate Trapezoidal Trunk Layout", variables=["manifold_min_width", "manifold_max_width", "port_radius"])
     def get_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y,
                    manifold_min_width, manifold_max_width,
                    inlet_coords, outlet_coords, port_radius, **kwargs):
@@ -262,6 +264,7 @@ class SerpentineTrunk(TrunkGeometry):
 
         return {'type': 'polygon', 'points': polygon_pts}
 
+    @geometry_step("Generate Serpentine Trunk Layout", variables=["manifold_min_width", "manifold_max_width", "serpentine_trunk_channel_width", "serpentine_trunk_total_length", "port_radius"])
     def get_layout(self, aa_x_min, aa_x_max, dist_inlet_y, dist_outlet_y,
                    manifold_min_width, manifold_max_width,
                    inlet_coords, outlet_coords, port_radius, **kwargs):
@@ -370,6 +373,7 @@ class ManifoldPattern:
         """Validate if the pattern can be drawn with given parameters."""
         pass
         
+    @geometry_step("Generate Straight Manifold Fingers", variables=["rib_thickness"])
     def get_fingers_layout(self, gaps_ascending: List[float], gaps_descending: List[float], 
                            aa_x_min: float, aa_x_max: float, 
                            aa_y_min: float, aa_y_max: float,
@@ -441,6 +445,7 @@ class StraightFingerPattern(ManifoldPattern):
     def get_name(cls) -> str:
         return "straight"
         
+    @geometry_step("Generate Straight Manifold Fingers", variables=["rib_thickness"])
     def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         layout = []
         # INLET FINGERS
@@ -478,6 +483,7 @@ class SerpentineFingerPattern(StraightFingerPattern):
         if amp > rib * 1.5:
             raise ValueError("Serpentine amplitude too large compared to rib thickness (may intersect).")
             
+    @geometry_step("Generate Serpentine Manifold Fingers", variables=["rib_thickness", "serpentine_amplitude", "serpentine_bends"])
     def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         amp = kwargs.get('serpentine_amplitude', 2.0)
         bends = kwargs.get('serpentine_bends', 4)
@@ -540,6 +546,7 @@ class TiledUnitCellPattern(StraightFingerPattern):
         if overlap >= unit_h:
             raise ValueError("Tiled overlap cannot be greater than or equal to unit height.")
             
+    @geometry_step("Generate Tiled Manifold Fingers", variables=["rib_thickness", "tiled_shape", "tiled_width", "tiled_height", "tiled_overlap"])
     def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         shape = kwargs.get('tiled_shape', 'diamond')
         unit_w = kwargs.get('tiled_width', 3.0)
@@ -699,6 +706,7 @@ class HierarchicalBranchingPattern(ManifoldPattern):
             
         return [segment] + children
 
+    @geometry_step("Generate Branching Manifold Fingers", variables=["rib_thickness", "root_mode", "manifold_max_width", "max_depth", "branching_factor", "branch_angle", "min_final_gap", "width_rule"])
     def get_fingers_layout(self, gaps_ascending, gaps_descending, aa_x_min, aa_x_max, aa_y_min, aa_y_max, dist_inlet_y, dist_outlet_y, rib_thickness, **kwargs) -> List[dict]:
         root_mode = kwargs.get('root_mode', 'segment')
         layout = []

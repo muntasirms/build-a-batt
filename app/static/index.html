@@ -233,7 +233,14 @@
             border-radius: 4px;
         }
 
-        input[type="number"]:focus {
+        select option {
+            background-color: var(--bg-sidebar);
+            color: white;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus,
+        select:focus {
             outline: none;
             border-color: var(--accent-green);
         }
@@ -1299,7 +1306,7 @@
 
             // Additional Cells
             for (let i = 1; i < numCells; i++) {
-                seq.push({ id: `bp_${bpCount++}`, file: 'bipolar_cc.stl', name: 'Bipolar Plate', colorHex: '#222222', colorNum: 0x222222 });
+                seq.push({ id: `bp_${bpCount++}`, file: 'bipolar_cc.stl', name: 'Bipolar Plate', colorHex: '#888888', colorNum: 0x888888 });
                 seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
                 seq.push({ id: `ff_${ffCount++}`, file: 'flow_frame.stl', name: 'Flow Frame (Anode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 });
                 seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
@@ -1365,11 +1372,29 @@
             return mesh;
         }
 
+        function showGeometryError(errData) {
+            let msg = `Geometry Generation Failed in step:\n'${errData.failed_step}'\n\n`;
+            msg += `Parameters involved:\n`;
+            for (const [key, val] of Object.entries(errData.step_parameters || {})) {
+                msg += `  - ${key}: ${val}\n`;
+            }
+            msg += `\nRaw Error:\n${errData.raw_exception}`;
+            alert(msg);
+        }
+
         async function updateWireframe() {
             try {
                 const payload = getPayload();
                 const res = await fetch('/wireframe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                if (!res.ok) return;
+                if (!res.ok) {
+                    if (res.status === 422) {
+                        const errorResponse = await res.json();
+                        if (errorResponse.status === 'geometry_generation_failed') {
+                            showGeometryError(errorResponse.error);
+                        }
+                    }
+                    return;
+                }
                 const layout = await res.json();
 
                 document.getElementById('labels-container').innerHTML = '';
@@ -1483,6 +1508,18 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                
+                if (!res.ok) {
+                    if (res.status === 422) {
+                        const errorResponse = await res.json();
+                        if (errorResponse.status === 'geometry_generation_failed') {
+                            showGeometryError(errorResponse.error);
+                            return;
+                        }
+                    }
+                    throw new Error("HTTP error " + res.status);
+                }
+                
                 const data = await res.json();
                 if (data.status === 'success') {
                     currentSession = data.session_id;
