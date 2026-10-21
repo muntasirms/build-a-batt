@@ -1,14 +1,34 @@
 import os
 import uuid
 import shutil
-from fastapi import FastAPI, HTTPException
+import json
+from typing import Optional
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from app.generator import FlowCellGenerator
+from app.geometry_exceptions import GeometryStepError
 from build123d import export_stl, export_step, ExportDXF, extrude
 
 app = FastAPI(title="Build a Batt API")
+
+@app.exception_handler(GeometryStepError)
+async def geometry_step_exception_handler(request: Request, exc: GeometryStepError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "status": "geometry_generation_failed",
+            "error": {
+                "failed_step": exc.failed_step,
+                "method": exc.method_name,
+                "step_parameters": exc.step_parameters,
+                "exact_action": exc.exact_action,
+                "exact_parameters": exc.exact_parameters,
+                "raw_exception": exc.raw_exception
+            }
+        },
+    )
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Mount MkDocs build output
@@ -18,6 +38,28 @@ if os.path.exists("site"):
 # uvicorn app.main:app --reload
 
 class CellParameters(BaseModel):
+    num_cells: int = 1
+    cell_architecture: str = "battery"  # "battery", "fcdi_3", "fcdi_4"
+    middle_frame_thickness: float = 1.0
+    middle_chamber_pairs: int = 1
+
+    # Middle (Stream 3 / Concentrate) Manifold Settings
+    middle_manifold_max_width: Optional[float] = None
+    middle_manifold_min_width: Optional[float] = None
+    middle_distribution_length: Optional[float] = None
+    middle_distribution_growth_rate: Optional[float] = None
+    middle_rib_thickness: Optional[float] = None
+    middle_distribution_pattern: Optional[str] = None
+    middle_trunk_geometry: Optional[str] = None
+
+    # Diluate (Stream 4 / Diluent) Manifold Settings
+    diluate_manifold_max_width: Optional[float] = None
+    diluate_manifold_min_width: Optional[float] = None
+    diluate_distribution_length: Optional[float] = None
+    diluate_distribution_growth_rate: Optional[float] = None
+    diluate_rib_thickness: Optional[float] = None
+    diluate_distribution_pattern: Optional[str] = None
+    diluate_trunk_geometry: Optional[str] = None
     plate_x: float = 200.0
     plate_y: float = 200.0
     plate_z_flow: float = 1.0
@@ -30,13 +72,19 @@ class CellParameters(BaseModel):
     distribution_growth_rate: float = 0.05
     rib_thickness: float = 1.0
     distribution_pattern: str = "exp"
+    # Manifold pattern type: "straight" (standard) or "tiled" (active).
+    # NOTE: "serpentine" and "hierarchical_branching" manifold patterns are DEPRECATED and not in use
+    # in the current version of the webapp. Retained for backward compatibility with legacy configs.
     manifold_type: str = "straight"
+    # [DEPRECATED] Serpentine manifold pattern parameters (distinct from trunk_geometry serpentine):
     serpentine_amplitude: float = 2.0
     serpentine_bends: int = 4
+    # Tiled unit cell manifold pattern parameters:
     tiled_shape: str = "diamond"
     tiled_width: float = 3.0
     tiled_height: float = 3.0
     tiled_overlap: float = 0.5
+    # [DEPRECATED] Hierarchical branching manifold pattern parameters:
     branching_factor: int = 2
     max_depth: int = 3
     min_final_gap: float = 2.0
@@ -75,12 +123,9 @@ class CellParameters(BaseModel):
 
 @app.post("/wireframe")
 async def wireframe_layout(params: CellParameters):
-    try:
-        gen = FlowCellGenerator(**params.model_dump())
-        layout = gen.get_wireframe_layout()
-        return layout
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    gen = FlowCellGenerator(**params.model_dump())
+    layout = gen.get_wireframe_layout()
+    return layout
 
 @app.post("/generate")
 async def generate_cell(params: CellParameters):
@@ -117,10 +162,10 @@ async def generate_cell(params: CellParameters):
     end_plate_2d = gen.generate_end_plate_sketch()
     grommet_2d = gen.generate_grommet()
 
-    gasket_3d = extrude(gasket_2d, amount=1.0)
-    endplate_cc_3d = extrude(endplate_cc_2d, amount=2.0)
-    bipolar_cc_3d = extrude(bipolar_cc_2d, amount=3.0)
-    separator_3d = extrude(separator_2d, amount=0.1)
+    gasket_3d = gen.generate_gasket_part()
+    endplate_cc_3d = gen.generate_current_collector_part()
+    bipolar_cc_3d = gen.generate_bipolar_current_collector_part()
+    separator_3d = gen.generate_separator_part()
     grommet_3d = gen.generate_grommet_part()
 
     # Export flat STLs for the web viewer
@@ -163,6 +208,32 @@ async def generate_cell(params: CellParameters):
     os.makedirs(fffd_dir, exist_ok=True)
     export_step(flow_field, f"{fffd_dir}/flow_field_fluid_domain.step")
 
+    # Middle flow frames for FCDI architectures
+    exported_files = ["end_plate.stl", "endplate_cc.stl", "gasket.stl", "flow_frame.stl", "bipolar_cc.stl", "separator.stl", "grommet.stl"]
+    if params.cell_architecture in ("fcdi_3", "fcdi_4"):
+        middle_frame = gen.generate_middle_flow_frame(chamber_type="middle")
+        export_stl(middle_frame, f"{temp_dir}/flow_frame_middle.stl")
+        mf_dir = f"{zip_dir}/flow_frame_middle"
+        os.makedirs(mf_dir, exist_ok=True)
+        export_stl(middle_frame, f"{mf_dir}/flow_frame_middle.stl")
+        export_step(middle_frame, f"{mf_dir}/flow_frame_middle.step")
+        exported_files.append("flow_frame_middle.stl")
+
+        middle_fluid_domain = gen.generate_middle_flow_field(chamber_type="middle")
+        export_step(middle_fluid_domain, f"{fffd_dir}/middle_flow_field_fluid_domain.step")
+
+        if params.cell_architecture == "fcdi_4":
+            diluate_frame = gen.generate_middle_flow_frame(chamber_type="diluate")
+            export_stl(diluate_frame, f"{temp_dir}/flow_frame_diluate.stl")
+            dil_dir = f"{zip_dir}/flow_frame_diluate"
+            os.makedirs(dil_dir, exist_ok=True)
+            export_stl(diluate_frame, f"{dil_dir}/flow_frame_diluate.stl")
+            export_step(diluate_frame, f"{dil_dir}/flow_frame_diluate.step")
+            exported_files.append("flow_frame_diluate.stl")
+
+            diluate_fluid_domain = gen.generate_middle_flow_field(chamber_type="diluate")
+            export_step(diluate_fluid_domain, f"{fffd_dir}/diluate_flow_field_fluid_domain.step")
+
     # end_plate is special (has flat/barbed variations, and 2d for dxf)
     ep_dir = f"{zip_dir}/end_plate"
     os.makedirs(ep_dir, exist_ok=True)
@@ -175,10 +246,57 @@ async def generate_cell(params: CellParameters):
     ep_dxf.add_shape(end_plate_2d)
     ep_dxf.write(f"{ep_dir}/end_plate.dxf")
 
+    # Export configuration JSON
+    with open(f"{zip_dir}/build_parameters.json", "w") as f:
+        json.dump(params.dict(), f, indent=4)
+        
+    # Export Bill of Materials
+    if params.cell_architecture == "fcdi_3":
+        bom_content = f"""Bill of Materials for {params.num_cells} Cell FCDI (3-Stream) Stack:
+- Current Collectors: 2
+- Endplates: 2
+- Flow Frames (Electrode / Slurry): {2 * params.num_cells}
+- Flow Frames (Middle / Desalination): {1 * params.num_cells}
+- Total Flow Frames: {3 * params.num_cells}
+- Separators (AEM): {params.num_cells}
+- Separators (CEM): {params.num_cells}
+- Total Separators: {2 * params.num_cells}
+- Gaskets: {7 * params.num_cells + 1}
+- Graphite Felt: {2 * params.num_cells}
+- Grommets: {8 * (params.num_cells + 1)}
+"""
+    elif params.cell_architecture == "fcdi_4":
+        pairs = params.middle_chamber_pairs
+        seps = (2 * pairs + 1) * params.num_cells
+        gaskets = (4 + 2 * (2 * pairs + 1)) * params.num_cells + 1
+        bom_content = f"""Bill of Materials for {params.num_cells} Cell FCDI (4-Stream) Stack ({pairs} middle chamber pair(s) per cell):
+- Current Collectors: 2
+- Endplates: 2
+- Flow Frames (Electrode / Slurry): {2 * params.num_cells}
+- Flow Frames (Concentrate): {pairs * params.num_cells}
+- Flow Frames (Diluate): {pairs * params.num_cells}
+- Total Flow Frames: {(2 + 2 * pairs) * params.num_cells}
+- Separators (Ion Exchange Membranes): {seps}
+- Gaskets: {gaskets}
+- Graphite Felt: {2 * params.num_cells}
+- Grommets: {8 * (params.num_cells + 1)}
+"""
+    else:
+        bom_content = f"""Bill of Materials for {params.num_cells} Cell Stack:
+- Current Collectors: 2
+- Endplates: 2
+- Gaskets: {5 * params.num_cells + 1}
+- Flow Frames: {2 * params.num_cells}
+- Separators: {params.num_cells}
+- Graphite Felt: {2 * params.num_cells}
+"""
+    with open(f"{zip_dir}/BOM.txt", "w") as f:
+        f.write(bom_content)
+
     return {
         "status": "success",
         "session_id": session_id,
-        "files": ["end_plate.stl", "endplate_cc.stl", "gasket.stl", "flow_frame.stl", "bipolar_cc.stl", "separator.stl", "grommet.stl"]
+        "files": exported_files
     }
 
 @app.get("/download/{session_id}/{filename}")

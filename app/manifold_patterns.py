@@ -473,11 +473,29 @@ class StraightFingerPattern(ManifoldPattern):
 
 
 class SerpentineFingerPattern(StraightFingerPattern):
+    """[DEPRECATED] Serpentine flow distribution finger pattern.
+
+    DEPRECATION NOTICE:
+    This manifold pattern has been deprecated and is NOT in use in the current version
+    of the web application (removed from the frontend options). The code and logic
+    are retained here strictly for backward compatibility with legacy build configurations.
+
+    NOTE: Do NOT confuse this with `SerpentineTrunk` (the trunk geometry under
+    Trunk Type), which remains active, fully supported, and unchanged.
+    """
+
     @classmethod
     def get_name(cls) -> str:
         return "serpentine"
         
     def validate(self, **kwargs):
+        """Validate serpentine fingers configuration (deprecated)."""
+        import warnings
+        warnings.warn(
+            "SerpentineFingerPattern ('serpentine') is deprecated and not in use in the current version.",
+            DeprecationWarning,
+            stacklevel=2
+        )
         amp = kwargs.get('serpentine_amplitude', 2.0)
         rib = kwargs.get('rib_thickness', 1.0)
         if amp > rib * 1.5:
@@ -632,11 +650,26 @@ class TiledUnitCellPattern(StraightFingerPattern):
 import math
 
 class HierarchicalBranchingPattern(ManifoldPattern):
+    """[DEPRECATED] Hierarchical branching flow distribution pattern.
+
+    DEPRECATION NOTICE:
+    This manifold pattern has been deprecated and is NOT in use in the current version
+    of the web application (removed from the frontend options). The code and logic
+    are retained here strictly for backward compatibility with legacy build configurations.
+    """
+
     @classmethod
     def get_name(cls) -> str:
         return "hierarchical_branching"
         
     def validate(self, **kwargs):
+        """Validate branching configuration (deprecated)."""
+        import warnings
+        warnings.warn(
+            "HierarchicalBranchingPattern ('hierarchical_branching') is deprecated and not in use in the current version.",
+            DeprecationWarning,
+            stacklevel=2
+        )
         bf = kwargs.get('branching_factor', 2)
         md = kwargs.get('max_depth', 3)
         if bf < 2:
@@ -748,8 +781,14 @@ class HierarchicalBranchingPattern(ManifoldPattern):
 
 PATTERNS = {
     "straight": StraightFingerPattern,
-    "serpentine": SerpentineFingerPattern,
     "tiled": TiledUnitCellPattern,
+    # =========================================================================
+    # DEPRECATED MANIFOLD PATTERNS
+    # The following patterns are deprecated and not in use in the current version.
+    # Retained for backward compatibility with legacy build configurations.
+    # Note: Trunk geometry serpentine ('SerpentineTrunk') is separate and remains active.
+    # =========================================================================
+    "serpentine": SerpentineFingerPattern,
     "hierarchical_branching": HierarchicalBranchingPattern,
 }
 

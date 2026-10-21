@@ -35,11 +35,11 @@ const tutorialSteps = [
         }
     },
     {
-        target: 'details:nth-of-type(3)',
+        target: '#hardware-ports-details',
         content: `<h3>Hardware & Ports</h3>
         <p>The hardware & ports section defines how your cell stack interfaces with the rest of your system - from sizing of current collector tabs and bores, to stack bolt hole diameters, and plumbing hookups (like threaded holes or hose-barbs).</p>`,
         onEnter: () => {
-            const details = document.querySelectorAll('details')[2];
+            const details = document.getElementById('hardware-ports-details') || document.querySelectorAll('details')[2];
             if(details) details.open = true;
         }
     },

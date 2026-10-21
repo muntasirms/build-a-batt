@@ -1,8 +1,8 @@
 import math
-from typing import Tuple, List, Union, Literal
+from typing import Tuple, List, Union, Literal, Optional
 from build123d import *
 from ocp_vscode import *
-from app.manifold_patterns import PATTERNS
+from app.manifold_patterns import PATTERNS, _get_tangent_points
 from app.geometry_exceptions import geometry_step, GeometryStepError
 
 class FlowCellGenerator:
@@ -24,13 +24,16 @@ class FlowCellGenerator:
         distribution_growth_rate: float = 0.05,
         rib_thickness: float = 1.0,
         distribution_pattern: str = "exp",
-        manifold_type: str = "straight",
+        manifold_type: str = "straight",  # "straight" or "tiled". ("serpentine" & "hierarchical_branching" are DEPRECATED)
+        # Deprecated serpentine finger parameters:
         serpentine_amplitude: float = 2.0,
         serpentine_bends: int = 4,
+        # Tiled unit cell parameters:
         tiled_shape: str = "diamond",
         tiled_width: float = 3.0,
         tiled_height: float = 3.0,
         tiled_overlap: float = 0.5,
+        # Deprecated hierarchical branching parameters:
         branching_factor: int = 2,
         max_depth: int = 3,
         min_final_gap: float = 2.0,
@@ -67,8 +70,36 @@ class FlowCellGenerator:
         barb_stem_radius: float = 4.5,
         barb_outer_radius: float = 6.0,
         barb_count: int = 3,
-        barb_base_fillet: float = 3.0
+        barb_base_fillet: float = 3.0,
+        num_cells: int = 1,
+        cell_architecture: str = "battery",
+        middle_frame_thickness: float = 1.0,
+        middle_chamber_pairs: int = 1,
+
+        # Middle (Stream 3 / Concentrate) Manifold Settings
+        middle_manifold_max_width: Optional[float] = None,
+        middle_manifold_min_width: Optional[float] = None,
+        middle_distribution_length: Optional[float] = None,
+        middle_distribution_growth_rate: Optional[float] = None,
+        middle_rib_thickness: Optional[float] = None,
+        middle_distribution_pattern: Optional[str] = None,
+        middle_trunk_geometry: Optional[str] = None,
+
+        # Diluate (Stream 4 / Diluent) Manifold Settings
+        diluate_manifold_max_width: Optional[float] = None,
+        diluate_manifold_min_width: Optional[float] = None,
+        diluate_distribution_length: Optional[float] = None,
+        diluate_distribution_growth_rate: Optional[float] = None,
+        diluate_rib_thickness: Optional[float] = None,
+        diluate_distribution_pattern: Optional[str] = None,
+        diluate_trunk_geometry: Optional[str] = None,
+
+        **kwargs
     ):
+        self.num_cells = num_cells
+        self.cell_architecture = cell_architecture
+        self.middle_frame_thickness = middle_frame_thickness
+        self.middle_chamber_pairs = middle_chamber_pairs
         self.plate_x = plate_x
         self.plate_y = plate_y
         self.plate_z_flow = plate_z_flow
@@ -99,6 +130,24 @@ class FlowCellGenerator:
         self.trunk_geometry = trunk_geometry
         self.serpentine_trunk_channel_width = serpentine_trunk_channel_width
         self.serpentine_trunk_total_length = serpentine_trunk_total_length
+
+        # Middle (Stream 3 / Concentrate) settings (fall back to electrode settings if None)
+        self.middle_manifold_max_width = middle_manifold_max_width if middle_manifold_max_width is not None else self.manifold_max_width
+        self.middle_manifold_min_width = middle_manifold_min_width if middle_manifold_min_width is not None else self.manifold_min_width
+        self.middle_dist_len = middle_distribution_length if middle_distribution_length is not None else self.dist_len
+        self.middle_rib_thickness = middle_rib_thickness if middle_rib_thickness is not None else self.rib_thickness
+        self.middle_dist_rate = middle_distribution_growth_rate if middle_distribution_growth_rate is not None else self.dist_rate
+        self.middle_dist_pattern = middle_distribution_pattern if middle_distribution_pattern is not None else self.dist_pattern
+        self.middle_trunk_geometry = middle_trunk_geometry if middle_trunk_geometry is not None else self.trunk_geometry
+
+        # Diluate (Stream 4 / Diluent) settings (fall back to middle settings if None)
+        self.diluate_manifold_max_width = diluate_manifold_max_width if diluate_manifold_max_width is not None else self.middle_manifold_max_width
+        self.diluate_manifold_min_width = diluate_manifold_min_width if diluate_manifold_min_width is not None else self.middle_manifold_min_width
+        self.diluate_dist_len = diluate_distribution_length if diluate_distribution_length is not None else self.middle_dist_len
+        self.diluate_rib_thickness = diluate_rib_thickness if diluate_rib_thickness is not None else self.middle_rib_thickness
+        self.diluate_dist_rate = diluate_distribution_growth_rate if diluate_distribution_growth_rate is not None else self.middle_dist_rate
+        self.diluate_dist_pattern = diluate_distribution_pattern if diluate_distribution_pattern is not None else self.middle_dist_pattern
+        self.diluate_trunk_geometry = diluate_trunk_geometry if diluate_trunk_geometry is not None else self.middle_trunk_geometry
         self.port_dia = liquid_port_diameter
         self.port_radius = liquid_port_diameter / 2
         self.port_inset = port_inset_ratio
@@ -146,7 +195,45 @@ class FlowCellGenerator:
             (plate_x * self.port_inset, plate_y * (1 - self.port_inset)),
             (plate_x * (1 - self.port_inset), plate_y * self.port_inset)
         ]
-        self.all_port_coords = self.dummy_coords + [self.inlet_coords, self.outlet_coords]
+        self.primary_port_coords = self.dummy_coords + [self.inlet_coords, self.outlet_coords]
+
+        # Orthogonal ports for FCDI (1x port_inset in X, 2x port_inset in Y on left & right margins)
+        self.orthogonal_inlet_coords = (plate_x * self.port_inset, plate_y * 2 * self.port_inset)
+        self.orthogonal_outlet_coords = (plate_x * (1 - self.port_inset), plate_y * (1 - 2 * self.port_inset))
+        self.orthogonal_dummy_coords = [
+            (plate_x * self.port_inset, plate_y * (1 - 2 * self.port_inset)),
+            (plate_x * (1 - self.port_inset), plate_y * 2 * self.port_inset)
+        ]
+        if self.cell_architecture in ("fcdi_3", "fcdi_4"):
+            self.orthogonal_port_coords = [
+                self.orthogonal_inlet_coords,
+                self.orthogonal_dummy_coords[0],
+                self.orthogonal_outlet_coords,
+                self.orthogonal_dummy_coords[1]
+            ]
+            self.all_port_coords = self.primary_port_coords + self.orthogonal_port_coords
+        else:
+            self.orthogonal_port_coords = []
+            self.all_port_coords = self.primary_port_coords
+
+        # Validate bolt-to-port clearances
+        bolt_locs = self._build_bolt_locations()
+        min_clearance = (self.grommet_outer_diameter / 2) + (self.bolt_dia / 2) + 1.0
+        for port in self.all_port_coords:
+            for bolt in bolt_locs:
+                dist = math.hypot(port[0] - bolt[0], port[1] - bolt[1])
+                if dist < min_clearance:
+                    raise GeometryStepError(
+                        failed_step="Parameter Validation",
+                        method_name="__init__",
+                        step_parameters={
+                            "port": port,
+                            "bolt": bolt,
+                            "distance": round(dist, 2),
+                            "min_clearance": round(min_clearance, 2)
+                        },
+                        raw_exception=f"Port at {port} is too close to bolt at {bolt} (distance {dist:.1f}mm < required {min_clearance:.1f}mm). Adjust port_inset_ratio or bolts_per_side."
+                    )
 
 
     # ==========================================================================
@@ -272,6 +359,135 @@ class FlowCellGenerator:
             
         return sketch.sketch
 
+    def get_middle_layout(self, chamber_type="middle") -> Tuple[List[dict], List[dict]]:
+        """
+        Returns (fingers_layout, trunks_layout) for horizontal cross-flow in middle chambers.
+        Left trunk connects to nearest electrode corners: (dist_inlet_x, aa_y_min) and (dist_inlet_x, aa_y_max).
+        Right trunk connects to nearest electrode corners: (dist_outlet_x, aa_y_min) and (dist_outlet_x, aa_y_max).
+        """
+        aa_x_min, aa_x_max = (self.plate_x - self.electrode_x) / 2, (self.plate_x + self.electrode_x) / 2
+        aa_y_min, aa_y_max = (self.plate_y - self.electrode_y) / 2, (self.plate_y + self.electrode_y) / 2
+
+        if chamber_type == "diluate":
+            inlet_port = self.orthogonal_dummy_coords[0]   # Top-left (P6)
+            outlet_port = self.orthogonal_dummy_coords[1]  # Bottom-right (P8)
+            inlet_taper_top = True
+            outlet_taper_top = False
+            manifold_max_w = self.diluate_manifold_max_width
+            manifold_min_w = self.diluate_manifold_min_width
+            dist_l = self.diluate_dist_len
+            rib_t = self.diluate_rib_thickness
+            dist_p = self.diluate_dist_pattern
+            dist_r = self.diluate_dist_rate
+        else:
+            inlet_port = self.orthogonal_inlet_coords      # Bottom-left (P5)
+            outlet_port = self.orthogonal_outlet_coords    # Top-right (P7)
+            inlet_taper_top = False
+            outlet_taper_top = True
+            manifold_max_w = self.middle_manifold_max_width
+            manifold_min_w = self.middle_manifold_min_width
+            dist_l = self.middle_dist_len
+            rib_t = self.middle_rib_thickness
+            dist_p = self.middle_dist_pattern
+            dist_r = self.middle_dist_rate
+
+        dist_inlet_x = aa_x_min - dist_l
+        dist_outlet_x = aa_x_max + dist_l
+
+        trunks = []
+
+        # 1. LEFT TRUNK (Inlet) - inner corners connect directly to nearest electrode corners
+        in_bl_inner = (dist_inlet_x, aa_y_min)
+        in_tl_inner = (dist_inlet_x, aa_y_max)
+
+        if not inlet_taper_top:
+            in_bl_outer = (dist_inlet_x - manifold_max_w, aa_y_min)
+            in_tl_outer = (dist_inlet_x - manifold_min_w, aa_y_max)
+        else:
+            in_bl_outer = (dist_inlet_x - manifold_min_w, aa_y_min)
+            in_tl_outer = (dist_inlet_x - manifold_max_w, aa_y_max)
+
+        # Connect port to nearest manifold point via tangent line, and to far end point (offset by min width)
+        # to create a large direct cut from the orthogonal inlet port to the electrode area.
+        funnel_p1 = in_tl_outer
+        funnel_p2 = in_bl_outer
+
+        trunks.append({'type': 'polygon', 'points': [in_bl_inner, in_tl_inner, in_tl_outer, in_bl_outer]})
+
+        try:
+            t_upper, _ = _get_tangent_points(inlet_port, self.port_radius, funnel_p1)
+            _, t_lower = _get_tangent_points(inlet_port, self.port_radius, funnel_p2)
+            trunks.append({'type': 'polygon', 'points': [t_upper, funnel_p1, funnel_p2, t_lower, inlet_port]})
+        except ValueError:
+            trunks.append({'type': 'polygon', 'points': [inlet_port, funnel_p1, funnel_p2]})
+
+        # 2. RIGHT TRUNK (Outlet) - inner corners connect directly to nearest electrode corners
+        out_bl_inner = (dist_outlet_x, aa_y_min)
+        out_tl_inner = (dist_outlet_x, aa_y_max)
+
+        if outlet_taper_top:
+            out_tl_outer = (dist_outlet_x + manifold_max_w, aa_y_max)
+            out_bl_outer = (dist_outlet_x + manifold_min_w, aa_y_min)
+        else:
+            out_tl_outer = (dist_outlet_x + manifold_min_w, aa_y_max)
+            out_bl_outer = (dist_outlet_x + manifold_max_w, aa_y_min)
+
+        # Connect port to nearest manifold point via tangent line, and to far end point (offset by min width)
+        funnel_out_p1 = out_bl_outer
+        funnel_out_p2 = out_tl_outer
+
+        trunks.append({'type': 'polygon', 'points': [out_bl_inner, out_tl_inner, out_tl_outer, out_bl_outer]})
+
+        try:
+            t_lower, _ = _get_tangent_points(outlet_port, self.port_radius, funnel_out_p1)
+            _, t_upper = _get_tangent_points(outlet_port, self.port_radius, funnel_out_p2)
+            trunks.append({'type': 'polygon', 'points': [t_lower, funnel_out_p1, funnel_out_p2, t_upper, outlet_port]})
+        except ValueError:
+            trunks.append({'type': 'polygon', 'points': [outlet_port, funnel_out_p1, funnel_out_p2]})
+
+        # Horizontal distribution fingers
+        fingers = []
+        _, _, _, gaps_ascending = self._layout_rectangles(
+            self.electrode_y, rect_width=rib_t, growth=dist_p, rate=dist_r
+        )
+        gaps_descending = list(reversed(gaps_ascending))
+
+        current_y = aa_y_min
+        finger_w = (aa_x_min + 1.0) - dist_inlet_x
+        finger_cx = dist_inlet_x + finger_w / 2
+        gaps_in = gaps_ascending if not inlet_taper_top else gaps_descending
+        for h in gaps_in:
+            current_y += rib_t
+            cy = current_y + h / 2
+            fingers.append({'type': 'rectangle', 'cx': finger_cx, 'cy': cy, 'w': finger_w, 'h': h})
+            current_y += h
+
+        current_y = aa_y_min
+        finger_w = dist_outlet_x - (aa_x_max - 1.0)
+        finger_cx = dist_outlet_x - finger_w / 2
+        gaps_out = gaps_descending if outlet_taper_top else gaps_ascending
+        for h in gaps_out:
+            current_y += rib_t
+            cy = current_y + h / 2
+            fingers.append({'type': 'rectangle', 'cx': finger_cx, 'cy': cy, 'w': finger_w, 'h': h})
+            current_y += h
+
+        return fingers, trunks
+
+    def _build_middle_channels_sketch(self, chamber_type="middle") -> Sketch:
+        fingers, trunks = self.get_middle_layout(chamber_type=chamber_type)
+        with BuildSketch() as sketch:
+            for item in fingers + trunks:
+                if item['type'] == 'rectangle':
+                    with Locations((item['cx'], item['cy'])):
+                        Rectangle(item['w'], item['h'])
+                elif item['type'] == 'polygon':
+                    Polygon(item['points'])
+                elif item['type'] == 'circle':
+                    with Locations((item['cx'], item['cy'])):
+                        Circle(item['r'])
+        return sketch.sketch
+
     def _create_barb_fitting(self) -> Part:
         """Generates a solid hose barb."""
         with BuildPart() as b:
@@ -346,12 +562,15 @@ class FlowCellGenerator:
             serpentine_trunk_total_length=self.serpentine_trunk_total_length
         )
         
-        return {
+        wf_data = {
             "plate_x": self.plate_x,
             "plate_y": self.plate_y,
             "bolts": self._build_bolt_locations(),
             "bolt_dia": self.bolt_dia,
             "ports": self.all_port_coords,
+            "primary_ports": self.primary_port_coords,
+            "orthogonal_ports": self.orthogonal_port_coords,
+            "cell_architecture": self.cell_architecture,
             "port_dia": self.port_dia,
             "cc_port_dia": self.cc_port_bore_diameter,
             "ep_offset_x": self.endplate_x_offset,
@@ -372,6 +591,15 @@ class FlowCellGenerator:
             "fingers": fingers_layout,
             "trunks": trunk_layout
         }
+        if self.cell_architecture in ("fcdi_3", "fcdi_4"):
+            mid_fingers, mid_trunks = self.get_middle_layout(chamber_type="middle")
+            wf_data["fingers_middle"] = mid_fingers
+            wf_data["trunks_middle"] = mid_trunks
+            if self.cell_architecture == "fcdi_4":
+                dil_fingers, dil_trunks = self.get_middle_layout(chamber_type="diluate")
+                wf_data["fingers_diluate"] = dil_fingers
+                wf_data["trunks_diluate"] = dil_trunks
+        return wf_data
 
     @geometry_step("Generate Flow Frame", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_wall_thickness", "manifold_channel_depth", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_flow_frame(self) -> Part:
@@ -382,7 +610,7 @@ class FlowCellGenerator:
 
         with BuildSketch() as through_holes:
             with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
-            with Locations(self.dummy_coords + [self.inlet_coords, self.outlet_coords]): Circle(self.port_dia / 2)
+            with Locations(self.all_port_coords): Circle(self.port_dia / 2)
             with Locations((self.plate_x/2, self.plate_y/2)): Rectangle(self.electrode_x, self.electrode_y)
 
         channel_sketch = self._build_channels_sketch()
@@ -399,6 +627,34 @@ class FlowCellGenerator:
                 extrude(through_holes.sketch, amount=self.plate_z_flow, both=True, mode=Mode.SUBTRACT)
         return part.part
 
+    @geometry_step("Generate Middle Flow Frame", variables=["plate_x", "plate_y", "middle_frame_thickness", "electrode_x", "electrode_y", "fillet_ratio", "bolt_dia", "port_dia"])
+    def generate_middle_flow_frame(self, chamber_type="middle") -> Part:
+        thickness = self.middle_frame_thickness
+        plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
+        with BuildSketch() as base_rect:
+            Rectangle(self.plate_x, self.plate_y, align=(Align.MIN, Align.MIN))
+            fillet(base_rect.vertices(), radius=plate_fillet)
+
+        with BuildSketch() as through_holes:
+            with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
+            with Locations(self.all_port_coords): Circle(self.port_dia / 2)
+            with Locations((self.plate_x / 2, self.plate_y / 2)): Rectangle(self.electrode_x, self.electrode_y)
+
+        channel_sketch = self._build_middle_channels_sketch(chamber_type=chamber_type)
+
+        with BuildPart() as part:
+            if self.manifold_wall_thickness > 0:
+                channel_depth = thickness - (self.manifold_wall_thickness * 2)
+                extrude(base_rect.sketch, amount=thickness - self.manifold_wall_thickness)
+                extrude(channel_sketch, amount=channel_depth, mode=Mode.SUBTRACT)
+                extrude(base_rect.sketch, amount=-self.manifold_wall_thickness)
+            else:
+                extrude(base_rect.sketch, amount=thickness)
+                extrude(channel_sketch, amount=thickness, mode=Mode.SUBTRACT)
+            with Locations((0, 0, 0)):
+                extrude(through_holes.sketch, amount=thickness, both=True, mode=Mode.SUBTRACT)
+        return part.part
+
     @geometry_step("Generate Flow Field Domain", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_channel_depth", "manifold_wall_thickness", "port_dia"])
     def generate_flow_field(self) -> Part:
         channel_sketch = self._build_channels_sketch()
@@ -408,6 +664,18 @@ class FlowCellGenerator:
         with BuildPart() as part:
             extrude(channel_sketch, amount=self.manifold_channel_depth)
             extrude(wetted_areas.sketch.moved(Location((0, 0, -self.manifold_wall_thickness))), amount=self.plate_z_flow)
+        return part.part
+
+    @geometry_step("Generate Middle Flow Field Domain", variables=["plate_x", "plate_y", "middle_frame_thickness", "electrode_x", "electrode_y", "port_dia"])
+    def generate_middle_flow_field(self, chamber_type="middle") -> Part:
+        channel_sketch = self._build_middle_channels_sketch(chamber_type=chamber_type)
+        active_ports = [self.orthogonal_inlet_coords, self.orthogonal_outlet_coords] if chamber_type != "diluate" else self.orthogonal_dummy_coords
+        with BuildSketch() as wetted_areas:
+            with Locations(active_ports): Circle(self.port_dia / 2)
+            with Locations((self.plate_x / 2, self.plate_y / 2)): Rectangle(self.electrode_x, self.electrode_y)
+        with BuildPart() as part:
+            extrude(channel_sketch, amount=self.middle_frame_thickness)
+            extrude(wetted_areas.sketch, amount=self.middle_frame_thickness)
         return part.part
 
     @geometry_step("Generate Bipolar Current Collector 2D Sketch", variables=["plate_x", "plate_y", "fillet_ratio", "bolt_dia", "cc_port_bore_diameter"])
@@ -453,7 +721,7 @@ class FlowCellGenerator:
             fillet(sketch.vertices(), radius=fillet_r)
             with BuildSketch(mode=Mode.SUBTRACT):
                 with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
-                with Locations(self.dummy_coords + [self.inlet_coords, self.outlet_coords]): Circle(self.port_dia / 2)
+                with Locations(self.all_port_coords): Circle(self.port_dia / 2)
         return sketch.sketch
 
     @geometry_step("Generate End Plate Flat", variables=["thickness", "endplate_z"])
@@ -466,11 +734,17 @@ class FlowCellGenerator:
     def generate_end_plate_with_barbs(self, thickness=12.0) -> Part:
         fillet_r = min(self.plate_x + self.endplate_x_offset, self.plate_y + self.endplate_y_offset) * self.fillet_ratio
         
-        # We only want barbs/holes on the two "Top" ports
         top_port_locs = [
             (self.plate_x * self.port_inset, self.plate_y * (1 - self.port_inset)),
             (self.plate_x * (1 - self.port_inset), self.plate_y * (1 - self.port_inset))
         ]
+        if self.cell_architecture in ("fcdi_3", "fcdi_4"):
+            barbed_port_locs = top_port_locs + [
+                self.orthogonal_dummy_coords[0],
+                self.orthogonal_outlet_coords
+            ]
+        else:
+            barbed_port_locs = top_port_locs
 
         with BuildPart() as solid_plate:
             with BuildSketch() as base_rect:
@@ -481,7 +755,7 @@ class FlowCellGenerator:
 
             barb_geometry = self._create_barb_fitting()
             with Locations(Location((0,0, thickness))):
-                with Locations(top_port_locs): add(barb_geometry)
+                with Locations(barbed_port_locs): add(barb_geometry)
 
             base_edges = [
                 e for e in solid_plate.edges().filter_by(GeomType.CIRCLE) 
@@ -492,8 +766,8 @@ class FlowCellGenerator:
             cut_depth = thickness + self.barb_total_height + 5.0
             with BuildSketch() as holes_sketch:
                 with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
-                # Only cut through-holes for the barbed ports; the others are solid caps
-                with Locations(top_port_locs): Circle(self.barb_inner_radius)
+                # Cut through-holes for the barbed ports; the others are solid caps
+                with Locations(barbed_port_locs): Circle(self.barb_inner_radius)
                     
             extrude(holes_sketch.sketch, amount=cut_depth, both=True, mode=Mode.SUBTRACT)
 
@@ -508,7 +782,7 @@ class FlowCellGenerator:
             fillet(sketch.vertices(), radius=fillet_r)
             with BuildSketch(mode=Mode.SUBTRACT):
                 with Locations(self._build_bolt_locations()): Circle(self.bolt_dia / 2)
-                with Locations(self.dummy_coords + [self.inlet_coords, self.outlet_coords]): Circle(self.port_dia / 2)
+                with Locations(self.all_port_coords): Circle(self.port_dia / 2)
                 with Locations((self.plate_x/2, self.plate_y/2)): Rectangle(self.electrode_x, self.electrode_y)
         return sketch.sketch
 

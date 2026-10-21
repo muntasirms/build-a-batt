@@ -346,11 +346,13 @@
             </div>
         </div>
 
-        <div id="presets-container" style="display: flex; gap: 5px; margin-bottom: 15px;">
+        <div id="presets-container" style="display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap;">
             <button type="button" class="preset-btn" onclick="applyPreset('MIT Gen2')">MIT Gen2</button>
             <button type="button" class="preset-btn" onclick="applyPreset('FBRC Large Format')">FBRC Large
                 Format</button>
             <button type="button" class="preset-btn" onclick="applyPreset('Big Stack')">Big Stack</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('FCDI 3-Stream')">FCDI 3-Stream</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('FCDI 4-Stream')">FCDI 4-Stream</button>
         </div>
 
         <div id="json-import-section">
@@ -365,10 +367,43 @@
 
         <form id="param-form">
 
-            <!-- ── Plate Dimensions ── -->
+            <!-- ── Cell Dimensions ── -->
             <details>
-                <summary>Plate Dimensions & Area</summary>
+                <summary>Cell Dimensions & Area</summary>
                 <div class="details-content">
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="cell_architecture">Cell Architecture</label>
+                            <span class="info-badge"
+                                data-tip="Cell stack architecture: 2-stream redox flow battery, or 3/4-stream flow capacitive deionization (FCDI) / electrodialysis with middle chamber(s) and orthogonal side ports.">i</span>
+                        </div>
+                        <select id="cell_architecture">
+                            <option value="battery" selected>Redox Flow Battery (2-Stream)</option>
+                            <option value="fcdi_3">FCDI / Electrodialysis (3-Stream)</option>
+                            <option value="fcdi_4">FCDI / Electrodialysis (4-Stream)</option>
+                        </select>
+                    </div>
+
+                    <div id="fcdi-options" style="display: none; border-left: 2px solid var(--accent-blue); padding-left: 10px; margin-top: 10px; margin-bottom: 10px;">
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="middle_frame_thickness">Middle Frame Thickness (mm)</label>
+                                <span class="info-badge"
+                                    data-tip="Thickness of the middle desalination/diluate/concentrate flow frame(s).">i</span>
+                            </div>
+                            <input type="number" step="0.1" id="middle_frame_thickness" value="1.0">
+                        </div>
+
+                        <div class="form-group" id="fcdi-pairs-group" style="display: none;">
+                            <div class="label-row">
+                                <label for="middle_chamber_pairs">Middle Chamber Pairs</label>
+                                <span class="info-badge"
+                                    data-tip="Number of repeating Concentrate/Diluate middle chamber pairs in 4-stream systems.">i</span>
+                            </div>
+                            <input type="number" step="1" id="middle_chamber_pairs" min="1" value="1">
+                        </div>
+                    </div>
 
                     <div class="form-group">
                         <div class="label-row">
@@ -434,7 +469,7 @@
 
             <!-- ── Manifolds & Channels ── -->
             <details>
-                <summary>Manifolds & Channels</summary>
+                <summary id="electrode-manifold-title">Electrode Manifolds & Channels (Streams 1 & 2)</summary>
                 <div class="details-content">
 
                     <div class="form-group">
@@ -445,12 +480,11 @@
                         </div>
                         <select id="manifold_type">
                             <option value="straight" selected>Straight Fingers</option>
-                            <option value="serpentine">Serpentine</option>
                             <option value="tiled">Tiled Unit Cells</option>
-                            <option value="hierarchical_branching">Hierarchical Branching</option>
                         </select>
                     </div>
 
+                    <!-- Deprecated: Serpentine manifold pattern options (deprecated and hidden from UI, retained for legacy config compatibility) -->
                     <div id="serpentine-options"
                         style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid var(--accent-green);">
                         <div class="form-group">
@@ -511,6 +545,7 @@
                         </div>
                     </div>
 
+                    <!-- Deprecated: Hierarchical Branching pattern options (deprecated and hidden from UI, retained for legacy config compatibility) -->
                     <div id="branching-options"
                         style="display: none; margin-bottom: 15px; padding-left: 10px; border-left: 2px solid var(--accent-green);">
                         <div class="form-group">
@@ -689,8 +724,188 @@
                 </div>
             </details>
 
+            <!-- ── Middle Manifolds & Channels (Stream 3) ── -->
+            <details id="middle-manifold-section" style="display: none;">
+                <summary id="middle-manifold-title" style="color: #4FC3F7;">Middle Manifolds & Channels (3rd Electrolyte)</summary>
+                <div class="details-content">
+                    <div style="font-size: 0.85em; color: #bbb; margin-bottom: 12px; line-height: 1.4;">
+                        Independent manifold settings for the middle desalination / concentrate stream connecting to orthogonal ports on the side margins.
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_manifold_max_width">Manifold Max Width (mm)</label>
+                            <span class="info-badge"
+                                data-tip="Widest dimension of the horizontal tapered manifold for Stream 3. Keeps trunks clear of adjacent orthogonal ports on the left and right side margins. Recommended: 6–10 mm.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="middle_manifold_max_width" value="8.0">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_manifold_min_width">Manifold Min Width (mm)</label>
+                            <span class="info-badge"
+                                data-tip="Narrowest dimension of the horizontal tapered manifold for Stream 3 at the far corner of the electrode edge. Recommended: 3–6 mm.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="middle_manifold_min_width" value="5.0">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_distribution_length">Distribution Length (mm)</label>
+                            <span class="info-badge"
+                                data-tip="Extra length extending distribution fingers into the side manifold zone for Stream 3. Set to 0 to disable.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="middle_distribution_length" value="0.0">
+                    </div>
+
+                    <hr style="border-color: #555; margin: 18px 0;">
+                    <div
+                        style="font-size: 0.8em; text-transform: uppercase; color: #888; letter-spacing: 1px; margin-bottom: 10px;">
+                        Trunk & Channel Geometry</div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_trunk_geometry">Trunk Type</label>
+                            <span class="info-badge"
+                                data-tip="Shape of the main manifold trunk connecting the orthogonal ports to distribution fingers. Trapezoidal tapered geometry connects the orthogonal port directly to the manifold.">i</span>
+                        </div>
+                        <select id="middle_trunk_geometry">
+                            <option value="trapezoidal" selected>Trapezoidal</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_distribution_growth_rate">Growth Rate</label>
+                            <span class="info-badge"
+                                data-tip="Controls how quickly Stream 3 channel gap widths increase from inlet side to outlet side.">i</span>
+                        </div>
+                        <input type="number" step="0.01" id="middle_distribution_growth_rate" value="0.05">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_rib_thickness">Rib Thickness (mm)</label>
+                            <span class="info-badge"
+                                data-tip="Width of solid ribs separating adjacent Stream 3 horizontal flow channels.">i</span>
+                        </div>
+                        <input type="number" step="0.1" id="middle_rib_thickness" value="1.0">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="middle_distribution_pattern">Distribution Pattern</label>
+                            <span class="info-badge"
+                                data-tip="Mathematical spacing pattern for Stream 3 distribution channels.">i</span>
+                        </div>
+                        <select id="middle_distribution_pattern">
+                            <option value="exp" selected>Exponential</option>
+                            <option value="arith">Arithmetic</option>
+                            <option value="power">Power</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+            <!-- ── Diluent Manifolds & Channels (Stream 4) ── -->
+            <details id="diluate-manifold-section" style="display: none;">
+                <summary id="diluate-manifold-title" style="color: #81C784;">Diluent Manifolds & Channels (4th Electrolyte)</summary>
+                <div class="details-content">
+                    <div style="font-size: 0.85em; color: #bbb; margin-bottom: 12px; line-height: 1.4;">
+                        Custom manifold geometry for the diluent / diluate stream in 4-stream FCDI stacks.
+                    </div>
+
+                    <div class="form-group" style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px; margin-bottom: 15px; border-left: 3px solid #81C784;">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-weight: 500;">
+                            <input type="checkbox" id="mirror_concentrate_settings" checked style="width: auto; margin: 0;">
+                            <span>Mirror Concentrate Settings</span>
+                        </label>
+                        <div style="font-size: 0.8em; color: #aaa; margin-top: 5px;">
+                            When checked, Stream 4 automatically mirrors all manifold dimensions and geometry from Stream 3. Uncheck to customize Stream 4 independently.
+                        </div>
+                    </div>
+
+                    <div id="diluate-custom-inputs" style="display: none;">
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_manifold_max_width">Manifold Max Width (mm)</label>
+                                <span class="info-badge"
+                                    data-tip="Widest dimension of the horizontal tapered manifold for Stream 4. Recommended: 6–10 mm.">i</span>
+                            </div>
+                            <input type="number" step="0.1" id="diluate_manifold_max_width" value="8.0">
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_manifold_min_width">Manifold Min Width (mm)</label>
+                                <span class="info-badge"
+                                    data-tip="Narrowest dimension of the horizontal tapered manifold for Stream 4. Recommended: 3–6 mm.">i</span>
+                            </div>
+                            <input type="number" step="0.1" id="diluate_manifold_min_width" value="5.0">
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_distribution_length">Distribution Length (mm)</label>
+                                <span class="info-badge"
+                                    data-tip="Extra length extending distribution fingers into the manifold zone for Stream 4. Set to 0 to disable.">i</span>
+                            </div>
+                            <input type="number" step="0.1" id="diluate_distribution_length" value="0.0">
+                        </div>
+
+                        <hr style="border-color: #555; margin: 18px 0;">
+                        <div
+                            style="font-size: 0.8em; text-transform: uppercase; color: #888; letter-spacing: 1px; margin-bottom: 10px;">
+                            Trunk & Channel Geometry</div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_trunk_geometry">Trunk Type</label>
+                                <span class="info-badge"
+                                    data-tip="Shape of the main manifold trunk connecting the orthogonal ports to distribution fingers. Trapezoidal tapered geometry connects the orthogonal port directly to the manifold.">i</span>
+                            </div>
+                            <select id="diluate_trunk_geometry">
+                                <option value="trapezoidal" selected>Trapezoidal</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_distribution_growth_rate">Growth Rate</label>
+                                <span class="info-badge"
+                                    data-tip="Controls how quickly Stream 4 channel gap widths increase from inlet side to outlet side.">i</span>
+                            </div>
+                            <input type="number" step="0.01" id="diluate_distribution_growth_rate" value="0.05">
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_rib_thickness">Rib Thickness (mm)</label>
+                                <span class="info-badge"
+                                    data-tip="Width of solid ribs separating adjacent Stream 4 horizontal flow channels.">i</span>
+                            </div>
+                            <input type="number" step="0.1" id="diluate_rib_thickness" value="1.0">
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="diluate_distribution_pattern">Distribution Pattern</label>
+                                <span class="info-badge"
+                                    data-tip="Mathematical spacing pattern for Stream 4 distribution channels.">i</span>
+                            </div>
+                            <select id="diluate_distribution_pattern">
+                                <option value="exp" selected>Exponential</option>
+                                <option value="arith">Arithmetic</option>
+                                <option value="power">Power</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
             <!-- ── Hardware & Ports ── -->
-            <details open>
+            <details id="hardware-ports-details" open>
                 <summary>Hardware & Ports</summary>
                 <div class="details-content">
 
@@ -973,6 +1188,7 @@
         function applyPreset(name) {
             const presets = {
                 "MIT Gen2": {
+                    "cell_architecture": "battery", "middle_frame_thickness": 1.0, "middle_chamber_pairs": 1,
                     "plate_x": 80, "plate_y": 80, "plate_z_flow": 1, "electrode_x": 43.2, "electrode_y": 38.1,
                     "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
                     "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
@@ -992,6 +1208,7 @@
                     "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
                 },
                 "FBRC Large Format": {
+                    "cell_architecture": "battery", "middle_frame_thickness": 1.0, "middle_chamber_pairs": 1,
                     "plate_x": 200, "plate_y": 200, "plate_z_flow": 1, "electrode_x": 130, "electrode_y": 130,
                     "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
                     "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
@@ -1011,6 +1228,7 @@
                     "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
                 },
                 "Big Stack": {
+                    "cell_architecture": "battery", "middle_frame_thickness": 1.0, "middle_chamber_pairs": 1,
                     "plate_x": 400, "plate_y": 400, "plate_z_flow": 1, "electrode_x": 300, "electrode_y": 300,
                     "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
                     "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
@@ -1025,6 +1243,64 @@
                     "current_collector_x_offset": 0, "current_collector_y_offset": 0,
                     "current_collector_tab_length": 80, "current_collector_tab_width": 50,
                     "current_collector_tab_hole_radius": 6.15, "use_hose_barbs": false, "barb_total_height": 20,
+                    "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
+                    "barb_base_fillet": 3,
+                    "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
+                },
+                "FCDI 3-Stream": {
+                    "cell_architecture": "fcdi_3", "middle_frame_thickness": 1.0, "middle_chamber_pairs": 1,
+                    "plate_x": 200, "plate_y": 200, "plate_z_flow": 1, "electrode_x": 130, "electrode_y": 130,
+                    "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
+                    "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
+                    "branching_factor": 2, "max_depth": 3, "min_final_gap": 2, "width_rule": "area_preserving",
+                    "branch_angle": 30, "branch_position_ratio": 0.8, "root_mode": "segment",
+                    "manifold_wall_thickness": 0, "manifold_max_width": 15, "manifold_min_width": 10,
+                    "distribution_length": 0, "distribution_growth_rate": 0.05, "rib_thickness": 1,
+                    "distribution_pattern": "exp",
+                    "middle_manifold_max_width": 8, "middle_manifold_min_width": 5,
+                    "middle_distribution_length": 0, "middle_rib_thickness": 1,
+                    "middle_distribution_growth_rate": 0.05, "middle_distribution_pattern": "exp",
+                    "middle_trunk_geometry": "trapezoidal",
+                    "diluate_manifold_max_width": 8, "diluate_manifold_min_width": 5,
+                    "diluate_distribution_length": 0, "diluate_rib_thickness": 1,
+                    "diluate_distribution_growth_rate": 0.05, "diluate_distribution_pattern": "exp",
+                    "diluate_trunk_geometry": "trapezoidal",
+                    "liquid_port_diameter": 10, "port_inset_ratio": 0.125,
+                    "grommet_outer_diameter": 18, "grommet_fit_tolerance": 0.25, "bolts_per_side": 3,
+                    "bolt_diameter": 6.3, "fillet_ratio": 0.04, "endplate_z": 12, "endplate_x_offset": 20,
+                    "endplate_y_offset": 20, "gasket_x_offset": 0, "gasket_y_offset": 0,
+                    "current_collector_x_offset": 0, "current_collector_y_offset": 0,
+                    "current_collector_tab_length": 50, "current_collector_tab_width": 30,
+                    "current_collector_tab_hole_radius": 4.15, "use_hose_barbs": false, "barb_total_height": 20,
+                    "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
+                    "barb_base_fillet": 3,
+                    "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
+                },
+                "FCDI 4-Stream": {
+                    "cell_architecture": "fcdi_4", "middle_frame_thickness": 1.0, "middle_chamber_pairs": 1,
+                    "plate_x": 200, "plate_y": 200, "plate_z_flow": 1, "electrode_x": 130, "electrode_y": 130,
+                    "manifold_type": "straight", "serpentine_amplitude": 2, "serpentine_bends": 4,
+                    "tiled_shape": "diamond", "tiled_width": 3, "tiled_height": 3, "tiled_overlap": 0.5,
+                    "branching_factor": 2, "max_depth": 3, "min_final_gap": 2, "width_rule": "area_preserving",
+                    "branch_angle": 30, "branch_position_ratio": 0.8, "root_mode": "segment",
+                    "manifold_wall_thickness": 0, "manifold_max_width": 15, "manifold_min_width": 10,
+                    "distribution_length": 0, "distribution_growth_rate": 0.05, "rib_thickness": 1,
+                    "distribution_pattern": "exp",
+                    "middle_manifold_max_width": 8, "middle_manifold_min_width": 5,
+                    "middle_distribution_length": 0, "middle_rib_thickness": 1,
+                    "middle_distribution_growth_rate": 0.05, "middle_distribution_pattern": "exp",
+                    "middle_trunk_geometry": "trapezoidal",
+                    "diluate_manifold_max_width": 8, "diluate_manifold_min_width": 5,
+                    "diluate_distribution_length": 0, "diluate_rib_thickness": 1,
+                    "diluate_distribution_growth_rate": 0.05, "diluate_distribution_pattern": "exp",
+                    "diluate_trunk_geometry": "trapezoidal",
+                    "liquid_port_diameter": 10, "port_inset_ratio": 0.125,
+                    "grommet_outer_diameter": 18, "grommet_fit_tolerance": 0.25, "bolts_per_side": 3,
+                    "bolt_diameter": 6.3, "fillet_ratio": 0.04, "endplate_z": 12, "endplate_x_offset": 20,
+                    "endplate_y_offset": 20, "gasket_x_offset": 0, "gasket_y_offset": 0,
+                    "current_collector_x_offset": 0, "current_collector_y_offset": 0,
+                    "current_collector_tab_length": 50, "current_collector_tab_width": 30,
+                    "current_collector_tab_hole_radius": 4.15, "use_hose_barbs": false, "barb_total_height": 20,
                     "barb_inner_radius": 3, "barb_stem_radius": 4.5, "barb_outer_radius": 6, "barb_count": 3,
                     "barb_base_fillet": 3,
                     "trunk_geometry": "trapezoidal", "serpentine_trunk_channel_width": 3, "serpentine_trunk_total_length": 300
@@ -1098,6 +1374,76 @@
         });
 
         // ── UI Toggle Logic ────────────────────────────────────────────────────────
+        const middleToDiluateMap = {
+            'middle_manifold_max_width': 'diluate_manifold_max_width',
+            'middle_manifold_min_width': 'diluate_manifold_min_width',
+            'middle_distribution_length': 'diluate_distribution_length',
+            'middle_trunk_geometry': 'diluate_trunk_geometry',
+            'middle_distribution_growth_rate': 'diluate_distribution_growth_rate',
+            'middle_rib_thickness': 'diluate_rib_thickness',
+            'middle_distribution_pattern': 'diluate_distribution_pattern'
+        };
+
+        function syncDiluateFromMiddle() {
+            const mirror = document.getElementById('mirror_concentrate_settings')?.checked;
+            if (!mirror) return;
+            for (const [midId, dilId] of Object.entries(middleToDiluateMap)) {
+                const midEl = document.getElementById(midId);
+                const dilEl = document.getElementById(dilId);
+                if (midEl && dilEl) {
+                    dilEl.value = midEl.value;
+                }
+            }
+        }
+
+        Object.keys(middleToDiluateMap).forEach(midId => {
+            const el = document.getElementById(midId);
+            if (el) {
+                el.addEventListener('input', syncDiluateFromMiddle);
+                el.addEventListener('change', syncDiluateFromMiddle);
+            }
+        });
+
+        document.getElementById('mirror_concentrate_settings')?.addEventListener('change', (e) => {
+            const customDiv = document.getElementById('diluate-custom-inputs');
+            if (customDiv) {
+                customDiv.style.display = e.target.checked ? 'none' : 'block';
+            }
+            if (e.target.checked) {
+                syncDiluateFromMiddle();
+                updateWireframe();
+            }
+        });
+
+        document.getElementById('cell_architecture').addEventListener('change', (e) => {
+            const isFcdi = e.target.value === 'fcdi_3' || e.target.value === 'fcdi_4';
+            document.getElementById('fcdi-options').style.display = isFcdi ? 'block' : 'none';
+            document.getElementById('fcdi-pairs-group').style.display = e.target.value === 'fcdi_4' ? 'block' : 'none';
+
+            const midSec = document.getElementById('middle-manifold-section');
+            const dilSec = document.getElementById('diluate-manifold-section');
+            const elecTitle = document.getElementById('electrode-manifold-title');
+            const midTitle = document.getElementById('middle-manifold-title');
+            const dilTitle = document.getElementById('diluate-manifold-title');
+
+            if (e.target.value === 'fcdi_3') {
+                if (midSec) midSec.style.display = 'block';
+                if (dilSec) dilSec.style.display = 'none';
+                if (elecTitle) elecTitle.textContent = 'Electrode Manifolds & Channels (Streams 1 & 2)';
+                if (midTitle) midTitle.textContent = 'Middle Manifolds & Channels (3rd Electrolyte: Desalination)';
+            } else if (e.target.value === 'fcdi_4') {
+                if (midSec) midSec.style.display = 'block';
+                if (dilSec) dilSec.style.display = 'block';
+                if (elecTitle) elecTitle.textContent = 'Electrode Manifolds & Channels (Streams 1 & 2)';
+                if (midTitle) midTitle.textContent = 'Concentrate Manifolds & Channels (3rd Electrolyte)';
+                if (dilTitle) dilTitle.textContent = 'Diluent Manifolds & Channels (4th Electrolyte)';
+            } else {
+                if (midSec) midSec.style.display = 'none';
+                if (dilSec) dilSec.style.display = 'none';
+                if (elecTitle) elecTitle.textContent = 'Manifolds & Channels';
+            }
+        });
+
         document.getElementById('use_hose_barbs').addEventListener('change', (e) => {
             document.getElementById('barb-options').style.display = e.target.checked ? 'block' : 'none';
         });
@@ -1277,9 +1623,12 @@
             if (tag === 'tab' && inputId.includes('tab')) return true;
             if (tag === 'bolts' && (inputId === 'bolt_diameter' || inputId === 'bolts_per_side')) return true;
             if (tag === 'ports' && (inputId === 'liquid_port_diameter' || inputId === 'port_inset_ratio' || inputId === 'grommet_outer_diameter' || inputId.includes('port_bore'))) return true;
+            if (tag === 'plate' && (inputId === 'plate_x' || inputId === 'plate_y' || inputId === 'fillet_ratio')) return true;
+            if (tag === 'bolts' && (inputId === 'bolts_per_side' || inputId === 'bolt_diameter')) return true;
+            if (tag === 'ports' && (inputId === 'liquid_port_diameter' || inputId === 'port_inset_ratio' || inputId === 'cell_architecture')) return true;
             if (tag === 'electrode' && (inputId === 'electrode_x' || inputId === 'electrode_y')) return true;
-            if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine_amplitude') || inputId.includes('serpentine_bends') || inputId.includes('tiled') || inputId.includes('branch') || inputId === 'max_depth' || inputId === 'min_final_gap' || inputId === 'width_rule' || inputId === 'root_mode')) return true;
-            if (tag === 'trunks' && (inputId.includes('manifold') || inputId === 'root_mode' || inputId === 'trunk_geometry' || inputId.includes('serpentine_trunk'))) return true;
+            if (tag === 'fingers' && (inputId.includes('rib') || inputId.includes('dist') || inputId.includes('serpentine_amplitude') || inputId.includes('serpentine_bends') || inputId.includes('tiled') || inputId.includes('branch') || inputId === 'max_depth' || inputId === 'min_final_gap' || inputId === 'width_rule' || inputId === 'root_mode' || inputId.includes('middle') || inputId.includes('diluate'))) return true;
+            if (tag === 'trunks' && (inputId.includes('manifold') || inputId === 'root_mode' || inputId === 'trunk_geometry' || inputId.includes('serpentine_trunk') || inputId.includes('middle') || inputId.includes('diluate'))) return true;
             return false;
         }
 
@@ -1287,11 +1636,39 @@
 
         function getAssemblySequence() {
             const numCells = parseInt(document.getElementById('num_cells').value) || 1;
+            const cellArch = document.getElementById('cell_architecture')?.value || 'battery';
+            const midPairs = parseInt(document.getElementById('middle_chamber_pairs')?.value) || 1;
             const seq = [];
             let gCount = 1;
             let ffCount = 1;
             let sepCount = 1;
             let bpCount = 1;
+            let midCount = 1;
+
+            const addMiddleChambers = () => {
+                if (cellArch === 'fcdi_3') {
+                    seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: 'Separator (AEM)', colorHex: '#AB47BC', colorNum: 0xAB47BC });
+                    seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                    seq.push({ id: `ff_mid_${midCount++}`, file: 'flow_frame_middle.stl', name: 'Flow Frame (Middle)', colorHex: '#4FC3F7', colorNum: 0x4FC3F7 });
+                    seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                    seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: 'Separator (CEM)', colorHex: '#FFA726', colorNum: 0xFFA726 });
+                    seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                } else if (cellArch === 'fcdi_4') {
+                    for (let p = 0; p < midPairs; p++) {
+                        seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: `Separator (AEM ${p+1})`, colorHex: '#AB47BC', colorNum: 0xAB47BC });
+                        seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                        seq.push({ id: `ff_mid_${midCount++}`, file: 'flow_frame_middle.stl', name: `Flow Frame (Concentrate ${p+1})`, colorHex: '#4FC3F7', colorNum: 0x4FC3F7 });
+                        seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                        seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: `Separator (CEM ${p+1})`, colorHex: '#FFA726', colorNum: 0xFFA726 });
+                        seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                        seq.push({ id: `ff_dil_${midCount++}`, file: 'flow_frame_diluate.stl', name: `Flow Frame (Diluate ${p+1})`, colorHex: '#81C784', colorNum: 0x81C784 });
+                        seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                    }
+                } else {
+                    seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: 'Separator', colorHex: '#F5F5F5', colorNum: 0xF5F5F5 });
+                    seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                }
+            };
 
             // Bottom End
             seq.push({ id: 'ep_1', file: 'end_plate.stl', name: 'End Plate (Bottom)', colorHex: '#757575', colorNum: 0x757575 });
@@ -1299,8 +1676,9 @@
             seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
             seq.push({ id: `ff_${ffCount++}`, file: 'flow_frame.stl', name: 'Flow Frame (Anode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 });
             seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
-            seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: 'Separator', colorHex: '#F5F5F5', colorNum: 0xF5F5F5 });
-            seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+            
+            addMiddleChambers();
+
             seq.push({ id: `ff_${ffCount++}`, file: 'flow_frame.stl', name: 'Flow Frame (Cathode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 });
             seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
 
@@ -1310,8 +1688,9 @@
                 seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
                 seq.push({ id: `ff_${ffCount++}`, file: 'flow_frame.stl', name: 'Flow Frame (Anode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 });
                 seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
-                seq.push({ id: `sep_${sepCount++}`, file: 'separator.stl', name: 'Separator', colorHex: '#F5F5F5', colorNum: 0xF5F5F5 });
-                seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
+                
+                addMiddleChambers();
+
                 seq.push({ id: `ff_${ffCount++}`, file: 'flow_frame.stl', name: 'Flow Frame (Cathode)', colorHex: '#E0E0E0', colorNum: 0xE0E0E0 });
                 seq.push({ id: `g_${gCount++}`, file: 'gasket.stl', name: 'Gasket', colorHex: '#23B14D', colorNum: 0x23B14D });
             }
@@ -1327,11 +1706,19 @@
             const inputs = document.querySelectorAll('#param-form input, #param-form select');
             const payload = {};
             inputs.forEach(input => {
-                if (input.id === 'explode-slider') return;
+                if (input.id === 'explode-slider' || input.id === 'mirror_concentrate_settings') return;
                 if (input.type === 'checkbox') payload[input.id] = input.checked;
                 else if (input.type === 'number') payload[input.id] = parseFloat(input.value);
                 else payload[input.id] = input.value;
             });
+            const mirror = document.getElementById('mirror_concentrate_settings')?.checked;
+            if (mirror) {
+                for (const [midId, dilId] of Object.entries(middleToDiluateMap)) {
+                    if (payload[midId] !== undefined) {
+                        payload[dilId] = payload[midId];
+                    }
+                }
+            }
             return payload;
         }
 
@@ -1374,10 +1761,23 @@
 
         function showGeometryError(errData) {
             let msg = `Geometry Generation Failed in step:\n'${errData.failed_step}'\n\n`;
-            msg += `Parameters involved:\n`;
+            
+            if (errData.exact_action) {
+                msg += `Exact Action:\n${errData.exact_action}\n\n`;
+            }
+
+            msg += `Step Parameters:\n`;
             for (const [key, val] of Object.entries(errData.step_parameters || {})) {
                 msg += `  - ${key}: ${val}\n`;
             }
+
+            if (errData.exact_parameters && Object.keys(errData.exact_parameters).length > 0) {
+                msg += `\nExact Action Parameters:\n`;
+                for (const [key, val] of Object.entries(errData.exact_parameters)) {
+                    msg += `  - ${key}: ${val}\n`;
+                }
+            }
+            
             msg += `\nRaw Error:\n${errData.raw_exception}`;
             alert(msg);
         }
@@ -1403,6 +1803,7 @@
 
                 const endplate_z = parseFloat(document.getElementById('endplate_z').value) || 12.0;
                 const plate_z_flow = parseFloat(document.getElementById('plate_z_flow').value) || 1.0;
+                const middle_frame_thickness = parseFloat(document.getElementById('middle_frame_thickness')?.value) || 1.0;
                 const thickMap = {
                     'ep': endplate_z, 'ecc': 2.0, 'g': 1.0, 'ff': plate_z_flow,
                     'sep': 0.1, 'bp': 3.0
@@ -1414,7 +1815,8 @@
                 const assemblySequence = getAssemblySequence();
                 assemblySequence.forEach((partInfo, index) => {
                     const type = partInfo.id.split('_')[0];
-                    const t = thickMap[type] || 1.0;
+                    let t = thickMap[type] || 1.0;
+                    if (partInfo.id.includes('mid') || partInfo.id.includes('dil')) t = middle_frame_thickness;
                     currentZ += t / 2;
                     const baseZ = currentZ;
                     currentZ += t / 2;
@@ -1428,9 +1830,29 @@
 
                     layout.bolts.forEach(b => layerGroup.add(drawCircle(b[0], b[1], layout.bolt_dia / 2, partInfo.colorNum, layout, 'bolts')));
 
-                    if (partInfo.id.startsWith('ff')) {
+                    const drawPorts = (defaultColor) => {
+                        layout.ports.forEach(p => {
+                            const isOrtho = layout.orthogonal_ports && layout.orthogonal_ports.some(op => Math.hypot(op[0] - p[0], op[1] - p[1]) < 0.1);
+                            layerGroup.add(drawCircle(p[0], p[1], layout.port_dia / 2, isOrtho ? 0x00e5ff : defaultColor, layout, 'ports'));
+                        });
+                    };
+
+                    if (partInfo.id.startsWith('ff_mid') || partInfo.id.startsWith('ff_dil')) {
                         layerGroup.add(drawRect(layout.plate_x / 2, layout.plate_y / 2, layout.plate_x, layout.plate_y, partInfo.colorNum, layout, 'plate'));
-                        layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia / 2, 0xff5555, layout, 'ports')));
+                        drawPorts(0xff5555);
+                        const e = layout.electrode;
+                        layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, 0x55ff55, layout, 'electrode'));
+                        const isDil = partInfo.id.startsWith('ff_dil');
+                        const streamFingers = (isDil && layout.fingers_diluate) ? layout.fingers_diluate : (layout.fingers_middle || []);
+                        const streamTrunks = (isDil && layout.trunks_diluate) ? layout.trunks_diluate : (layout.trunks_middle || []);
+                        streamFingers.forEach(f => {
+                            if (f.type === 'rectangle') layerGroup.add(drawRect(f.cx, f.cy, f.w, f.h, 0xffff55, layout, 'fingers'));
+                            else if (f.type === 'polygon') layerGroup.add(drawPolygon(f.points, 0xffff55, layout, true, 'fingers'));
+                        });
+                        streamTrunks.forEach(t => layerGroup.add(drawPolygon(t.points, 0x55ffff, layout, false, 'trunks')));
+                    } else if (partInfo.id.startsWith('ff')) {
+                        layerGroup.add(drawRect(layout.plate_x / 2, layout.plate_y / 2, layout.plate_x, layout.plate_y, partInfo.colorNum, layout, 'plate'));
+                        drawPorts(0xff5555);
                         const e = layout.electrode;
                         layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, 0x55ff55, layout, 'electrode'));
                         const processShape = (f) => {
@@ -1446,15 +1868,18 @@
                         if (partInfo.id === 'ff_2' || partInfo.id === 'ff_4') layerGroup.scale.y = -1;
                     } else if (partInfo.id.startsWith('ep')) {
                         layerGroup.add(drawRect(layout.plate_x / 2, layout.plate_y / 2, layout.plate_x + layout.ep_offset_x, layout.plate_y + layout.ep_offset_y, partInfo.colorNum, layout, 'plate'));
-                        layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia / 2, partInfo.colorNum, layout, 'ports')));
+                        drawPorts(partInfo.colorNum);
                     } else if (partInfo.id.startsWith('g')) {
                         layerGroup.add(drawRect(layout.plate_x / 2, layout.plate_y / 2, layout.plate_x + layout.g_offset_x, layout.plate_y + layout.g_offset_y, partInfo.colorNum, layout, 'plate'));
-                        layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.port_dia / 2, partInfo.colorNum, layout, 'ports')));
+                        drawPorts(partInfo.colorNum);
                         const e = layout.electrode;
                         layerGroup.add(drawRect(e.cx, e.cy, e.w, e.h, partInfo.colorNum, layout, 'electrode'));
                     } else if (partInfo.id.startsWith('ecc') || partInfo.id.startsWith('bp')) {
                         layerGroup.add(drawRect(layout.plate_x / 2, layout.plate_y / 2, layout.plate_x + layout.cc_offset_x, layout.plate_y + layout.cc_offset_y, partInfo.colorNum, layout, 'plate'));
-                        layout.ports.forEach(p => layerGroup.add(drawCircle(p[0], p[1], layout.cc_port_dia / 2, partInfo.colorNum, layout, 'ports')));
+                        layout.ports.forEach(p => {
+                            const isOrtho = layout.orthogonal_ports && layout.orthogonal_ports.some(op => Math.hypot(op[0] - p[0], op[1] - p[1]) < 0.1);
+                            layerGroup.add(drawCircle(p[0], p[1], layout.cc_port_dia / 2, isOrtho ? 0x00e5ff : partInfo.colorNum, layout, 'ports'));
+                        });
 
                         if (partInfo.id.startsWith('ecc')) {
                             const tab_cx = layout.plate_x + layout.cc_offset_x / 2 + layout.cc_tab_length / 2;
@@ -1593,6 +2018,7 @@
             const tabLength = parseFloat(document.getElementById('current_collector_tab_length').value) || 50.0;
             const endplate_z = parseFloat(document.getElementById('endplate_z').value);
             const plate_z_flow = parseFloat(document.getElementById('plate_z_flow').value);
+            const middle_frame_thickness = parseFloat(document.getElementById('middle_frame_thickness')?.value) || 1.0;
 
             const thickMap = {
                 'ep': endplate_z, 'ecc': 2.0, 'g': 1.0, 'ff': plate_z_flow,
@@ -1619,11 +2045,13 @@
                 });
                 const mesh = new THREE.Mesh(geometry, material);
                 if (partInfo.name.includes('Cathode') || partInfo.id === 'ecc_2') mesh.scale.y = -1;
+                if (partInfo.id.includes('dil')) mesh.scale.x = -1;
                 if (partInfo.id === 'ecc_1' || partInfo.id === 'ecc_2') mesh.position.x = (tabLength / 2);
                 if (partInfo.id === 'ep_1') mesh.rotation.x = Math.PI;
 
                 const type = partInfo.id.split('_')[0];
-                const t = thickMap[type] || 1.0;
+                let t = thickMap[type] || 1.0;
+                if (partInfo.id.includes('mid') || partInfo.id.includes('dil')) t = middle_frame_thickness;
                 currentZ += t / 2;
                 mesh.userData.baseZ = currentZ;
 
@@ -1659,6 +2087,16 @@
                         [cx + dx, dy], [cx - dx, dy],
                         [cx + dx, -dy], [cx - dx, -dy]
                     ];
+
+                    const isFcdi = document.getElementById('cell_architecture')?.value === 'fcdi_3' || document.getElementById('cell_architecture')?.value === 'fcdi_4';
+                    if (isFcdi) {
+                        const dx_o = px * (0.5 - inset);
+                        const dy_o = py * (0.5 - 2.0 * inset);
+                        positions.push(
+                            [cx + dx_o, dy_o], [cx - dx_o, dy_o],
+                            [cx + dx_o, -dy_o], [cx - dx_o, -dy_o]
+                        );
+                    }
 
                     const gScaleZ = t / plate_z_flow;
 

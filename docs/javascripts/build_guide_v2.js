@@ -11,9 +11,13 @@ const materialColors = {
     "endplate_cc": 0xB87333, 
     "gasket": 0x111111,
     "flow_frame": 0x222222,
+    "flow_frame_middle": 0x1565C0,
+    "flow_frame_diluate": 0x2E7D32,
     "bipolar_cc": 0x555555, 
     "grommet": 0x888888,
     "separator": 0xdddddd, 
+    "separator_aem": 0xAB47BC,
+    "separator_cem": 0xFFA726,
     "hardware": 0xaaaaaa
 };
 
@@ -153,9 +157,17 @@ async function generateAndLoadParts(params) {
     });
     parts = {};
 
+    const activeFileList = [...fileList];
+    if (params.cell_architecture === "fcdi_3" || params.cell_architecture === "fcdi_4") {
+        activeFileList.push("flow_frame_middle.stl");
+    }
+    if (params.cell_architecture === "fcdi_4") {
+        activeFileList.push("flow_frame_diluate.stl");
+    }
+
     const loader = new THREE.STLLoader();
     const loadedGeoms = {};
-    for (const file of fileList) {
+    for (const file of activeFileList) {
         const url = `/download/${sessionId}/${file}`;
         const geom = await new Promise((resolve, reject) => {
             loader.load(url, resolve, undefined, reject);
@@ -173,26 +185,56 @@ async function generateAndLoadParts(params) {
         loadedGeoms["separator"] = loadedGeoms["bipolar_cc"].clone();
     }
 
-    const stackDef = [
-        { key: "end_plate", rotX: Math.PI },
-        { key: "endplate_cc", grommets: true },
-        { key: "gasket" },
-        { key: "flow_frame" },
-        { key: "gasket" },
-        { key: "separator" },
-        { key: "gasket" },
-        { key: "flow_frame", scaleY: -1 },
-        { key: "gasket" },
-        { key: "bipolar_cc", grommets: true },
-        { key: "gasket" },
-        { key: "flow_frame" },
-        { key: "gasket" },
-        { key: "separator" },
-        { key: "gasket" },
-        { key: "flow_frame", scaleY: -1 },
-        { key: "endplate_cc", grommets: true, scaleY: -1 },
-        { key: "end_plate" }
-    ];
+    const stackDef = [];
+    const numCells = parseInt(params.num_cells) || 1;
+    const isFcdi3 = params.cell_architecture === "fcdi_3";
+    const isFcdi4 = params.cell_architecture === "fcdi_4";
+    const midPairs = parseInt(params.middle_chamber_pairs) || 1;
+
+    stackDef.push({ key: "end_plate", rotX: Math.PI, title: "Bottom Endplate", desc: "Insert the bolts into the bottom endplate. Make sure they are seated flush." });
+    stackDef.push({ key: "endplate_cc", grommets: true, title: "Bottom Current Collector", desc: "Place the endplate current collector onto the bolts." });
+    stackDef.push({ key: "gasket", title: "First Gasket", desc: "Place the first gasket over the endplate current collector." });
+
+    for (let c = 0; c < numCells; c++) {
+        const prefix = numCells > 1 ? `Cell ${c + 1}: ` : "";
+        stackDef.push({ key: "flow_frame", title: `${prefix}Anode Flow Frame`, desc: "Place the anode flow frame for the slurry electrolyte." });
+        stackDef.push({ key: "gasket", title: `${prefix}Gasket`, desc: "Place sealing gasket." });
+
+        if (isFcdi3) {
+            stackDef.push({ key: "separator", subKey: "separator_aem", title: `${prefix}Separator (AEM)`, desc: "Carefully place the Anion Exchange Membrane (AEM)." });
+            stackDef.push({ key: "gasket", title: `${prefix}Middle Gasket`, desc: "Place sealing gasket on top of AEM." });
+            stackDef.push({ key: "flow_frame_middle", title: `${prefix}Middle Desalination Flow Frame`, desc: "Place the middle flow frame. Note orthogonal side ports and horizontal cross-flow." });
+            stackDef.push({ key: "gasket", title: `${prefix}Middle Gasket`, desc: "Place sealing gasket on top of middle flow frame." });
+            stackDef.push({ key: "separator", subKey: "separator_cem", title: `${prefix}Separator (CEM)`, desc: "Carefully place the Cation Exchange Membrane (CEM)." });
+            stackDef.push({ key: "gasket", title: `${prefix}Cathode Gasket`, desc: "Place sealing gasket on top of CEM." });
+        } else if (isFcdi4) {
+            for (let p = 0; p < midPairs; p++) {
+                const pairStr = midPairs > 1 ? ` (Pair ${p+1})` : "";
+                stackDef.push({ key: "separator", subKey: "separator_aem", title: `${prefix}AEM${pairStr}`, desc: "Place Anion Exchange Membrane." });
+                stackDef.push({ key: "gasket", title: `${prefix}Gasket`, desc: "Place sealing gasket." });
+                stackDef.push({ key: "flow_frame_middle", title: `${prefix}Concentrate Frame${pairStr}`, desc: "Place Concentrate flow frame with horizontal cross-flow." });
+                stackDef.push({ key: "gasket", title: `${prefix}Gasket`, desc: "Place sealing gasket." });
+                stackDef.push({ key: "separator", subKey: "separator_cem", title: `${prefix}CEM${pairStr}`, desc: "Place Cation Exchange Membrane." });
+                stackDef.push({ key: "gasket", title: `${prefix}Gasket`, desc: "Place sealing gasket." });
+                stackDef.push({ key: "flow_frame_diluate", scaleX: -1, title: `${prefix}Diluate Frame${pairStr}`, desc: "Place Diluate flow frame with flipped orthogonal flow." });
+                stackDef.push({ key: "gasket", title: `${prefix}Gasket`, desc: "Place sealing gasket." });
+            }
+        } else {
+            stackDef.push({ key: "separator", title: `${prefix}Separator`, desc: "Carefully lay down the separator (membrane). Ensure it is flat and free of wrinkles." });
+            stackDef.push({ key: "gasket", title: `${prefix}Inner Gasket`, desc: "Place the gasket on top of the separator." });
+        }
+
+        stackDef.push({ key: "flow_frame", scaleY: -1, title: `${prefix}Cathode Flow Frame`, desc: "Place the cathode flow frame (flipped 180 degrees in the XZ plane)." });
+        stackDef.push({ key: "gasket", title: `${prefix}Outer Gasket`, desc: "Place sealing gasket." });
+
+        if (c < numCells - 1) {
+            stackDef.push({ key: "bipolar_cc", grommets: true, title: `Bipolar Plate ${c + 1}`, desc: "Place the bipolar current collector separating cells." });
+            stackDef.push({ key: "gasket", title: "Bipolar Plate Gasket", desc: "Place sealing gasket against bipolar plate." });
+        }
+    }
+
+    stackDef.push({ key: "endplate_cc", grommets: true, scaleY: -1, title: "Top Current Collector", desc: "Place the top endplate current collector (flipped)." });
+    stackDef.push({ key: "end_plate", title: "Top Endplate", desc: "Place the top endplate on the stack." });
 
     parts["stack"] = [];
     parts["grommets"] = [];
@@ -202,14 +244,16 @@ async function generateAndLoadParts(params) {
     for (const item of stackDef) {
         const geom = loadedGeoms[item.key];
         if (!geom) continue;
-        const mat = new THREE.MeshStandardMaterial({ color: materialColors[item.key], roughness: 0.6, metalness: 0.2 });
+        const colorKey = item.subKey || item.key;
+        const mat = new THREE.MeshStandardMaterial({ color: materialColors[colorKey] || 0xdddddd, roughness: 0.6, metalness: 0.2 });
         const mesh = new THREE.Mesh(geom, mat);
         if (item.rotX) mesh.rotation.x = item.rotX;
         if (item.rotY) mesh.rotation.y = item.rotY;
         if (item.scaleY) mesh.scale.y = item.scaleY;
+        if (item.scaleX) mesh.scale.x = item.scaleX;
         
         mesh.userData.stackIndex = stackIdx++;
-        mesh.userData.name = item.key;
+        mesh.userData.name = item.title || item.key;
         
         geom.computeBoundingBox();
         mesh.userData.thickness = geom.boundingBox.max.z - geom.boundingBox.min.z;
@@ -251,6 +295,8 @@ async function generateAndLoadParts(params) {
     }
 
     const uniqueKeys = ["end_plate", "endplate_cc", "gasket", "flow_frame", "bipolar_cc", "separator", "grommet"];
+    if (loadedGeoms["flow_frame_middle"]) uniqueKeys.push("flow_frame_middle");
+    if (loadedGeoms["flow_frame_diluate"]) uniqueKeys.push("flow_frame_diluate");
     uniqueKeys.forEach(k => {
         if (loadedGeoms[k]) {
             const mesh = new THREE.Mesh(loadedGeoms[k], new THREE.MeshStandardMaterial({ color: materialColors[k], roughness: 0.6 }));
@@ -260,6 +306,59 @@ async function generateAndLoadParts(params) {
             targetZOffsets[mesh.uuid] = 0;
         }
     });
+
+    renderBuildSteps(params, stackDef);
+}
+
+function renderBuildSteps(params, stackDef) {
+    const container = document.querySelector('.build-guide-steps');
+    if (!container) return;
+
+    const welcome = document.getElementById('step-0');
+    const materials = document.getElementById('step-1');
+    const hardware = document.getElementById('step-2');
+
+    container.innerHTML = '';
+    if (welcome) container.appendChild(welcome);
+    if (materials) container.appendChild(materials);
+    if (hardware) container.appendChild(hardware);
+
+    let stepNum = 4;
+    stackDef.forEach((item, idx) => {
+        const stepDiv = document.createElement('div');
+        stepDiv.className = 'build-step';
+        stepDiv.id = idx === 0 ? 'step-3' : `step-stack-${idx}`;
+        stepDiv.innerHTML = `<h3>${stepNum++}. ${item.title}</h3><p>${item.desc}</p>`;
+        container.appendChild(stepDiv);
+
+        if (item.grommets) {
+            const gDiv = document.createElement('div');
+            gDiv.className = 'build-step';
+            gDiv.id = `step-stack-${idx}-grommet`;
+            const gText = (params.cell_architecture === 'fcdi_3' || params.cell_architecture === 'fcdi_4')
+                ? 'Press fit the grommets into all 8 manifold ports (primary slurry and orthogonal side ports).'
+                : 'Press fit the grommets into the manifold ports of the current collector. They should sit flush with the plate surface.';
+            gDiv.innerHTML = `<h3>${stepNum++}. Grommets</h3><p>${gText}</p>`;
+            container.appendChild(gDiv);
+        }
+    });
+
+    const torqueDiv = document.createElement('div');
+    torqueDiv.className = 'build-step';
+    torqueDiv.id = 'step-5';
+    torqueDiv.innerHTML = `<h3>${stepNum++}. Torque Down</h3><p>Thread the remaining nuts onto the bolts. Gradually tighten them in a criss-cross pattern using a torque wrench to ensure even compression across all gaskets and avoid pinch leaks.</p>`;
+    container.appendChild(torqueDiv);
+
+    const plumbingDiv = document.createElement('div');
+    plumbingDiv.className = 'build-step';
+    plumbingDiv.id = 'step-6';
+    const plumbText = (params.cell_architecture === 'fcdi_3' || params.cell_architecture === 'fcdi_4')
+        ? 'Connect tubing to the hose barbs or fittings. Connect the primary top/bottom ports to the electrode slurry loops, and connect the orthogonal side ports to the middle desalination stream loops.'
+        : 'Connect tubing to the hose barbs or fittings. Ensure the positive electrolyte reservoir connects to the cathode ports and the negative electrolyte connects to the anode ports.';
+    plumbingDiv.innerHTML = `<h3>${stepNum++}. Plumbing & Fluid Verification</h3><p>${plumbText}</p>`;
+    container.appendChild(plumbingDiv);
+
+    setupIntersectionObserver();
 }
 
 function generateHardware() {
@@ -305,8 +404,11 @@ function generateHardware() {
 }
 
 function setupIntersectionObserver() {
+    if (window.bgObserver) {
+        window.bgObserver.disconnect();
+    }
     const steps = document.querySelectorAll('.build-step');
-    const observer = new IntersectionObserver(entries => {
+    window.bgObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
                 steps.forEach(s => s.classList.remove('active'));
@@ -316,7 +418,7 @@ function setupIntersectionObserver() {
         });
     }, { threshold: 0.5 });
 
-    steps.forEach(s => observer.observe(s));
+    steps.forEach(s => window.bgObserver.observe(s));
 }
 
 function setStepState(stepId) {

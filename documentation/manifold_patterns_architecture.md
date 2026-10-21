@@ -33,17 +33,24 @@ The layout generators return a list of primitive shapes. The supported shape for
 
 ## Implemented Strategies
 
+### Active Strategies
 1. **`StraightFingerPattern`**
    - **ID:** `'straight'`
    - **Description:** Traditional straight rectangular channels connecting the trunk to the active area. Spacing and width are determined by the selected distribution growth pattern (arithmetic, geometric, etc.).
 
-2. **`SerpentineFingerPattern`** (Inherits from `StraightFingerPattern`)
-   - **ID:** `'serpentine'`
-   - **Description:** Replaces the straight rectangular channels with a zig-zag polygon. Relies on additional parameters: `serpentine_amplitude` and `serpentine_bends`.
-
-3. **`TiledUnitCellPattern`** (Inherits from `StraightFingerPattern`)
+2. **`TiledUnitCellPattern`** (Inherits from `StraightFingerPattern`)
    - **ID:** `'tiled'`
    - **Description:** Replaces the standard fingers with a grid of repeating geometric unit cells (e.g., diamonds, circles, droplets) mathematically cropped to the distribution zone. Relies on `tiled_shape`, `tiled_width`, `tiled_height`, and `tiled_overlap`.
+
+### Deprecated Strategies (Backend Only - Not in Use in Current Version)
+3. **`SerpentineFingerPattern`** [DEPRECATED] (Inherits from `StraightFingerPattern`)
+   - **ID:** `'serpentine'`
+   - **Status:** Deprecated. Removed from the frontend UI options in the current version; backend generation code retained for backward compatibility with legacy saved configs.
+   - **Note:** Do not confuse with `SerpentineTrunk` (the trunk geometry), which remains active and fully supported.
+
+4. **`HierarchicalBranchingPattern`** [DEPRECATED] (Inherits from `ManifoldPattern`)
+   - **ID:** `'hierarchical_branching'`
+   - **Status:** Deprecated. Removed from the frontend UI options in the current version; backend generation code retained for backward compatibility with legacy saved configs.
 
 ## How to Add a New Pattern
 
