@@ -1,7 +1,10 @@
 import math
 from typing import Tuple, List, Union, Literal, Optional
 from build123d import *
-from ocp_vscode import *
+try:
+    from ocp_vscode import *
+except ImportError:
+    pass
 from app.manifold_patterns import PATTERNS, _get_tangent_points
 from app.geometry_exceptions import geometry_step, GeometryStepError
 

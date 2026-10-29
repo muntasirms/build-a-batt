@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.agents
+.gemini
+site
+*.log
+scratch*
+my_changes.patch
