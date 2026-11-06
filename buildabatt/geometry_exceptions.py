@@ -4,6 +4,8 @@ import sys
 import linecache
 import re
 
+from buildabatt.diagnostics import _current_step
+
 class GeometryStepError(Exception):
     """Exception raised when a specific geometry generation step fails."""
     def __init__(self, failed_step, method_name, step_parameters, raw_exception, exact_action=None, exact_parameters=None):
@@ -13,7 +15,19 @@ class GeometryStepError(Exception):
         self.raw_exception = raw_exception
         self.exact_action = exact_action
         self.exact_parameters = exact_parameters or {}
+        # Non-fatal warnings collected before the failure (filled in by the pipeline).
+        self.warnings = []
         super().__init__(f"Failed during '{failed_step}': {raw_exception}")
+
+    def to_dict(self):
+        return {
+            "failed_step": self.failed_step,
+            "method": self.method_name,
+            "step_parameters": self.step_parameters,
+            "exact_action": self.exact_action,
+            "exact_parameters": self.exact_parameters,
+            "raw_exception": self.raw_exception,
+        }
 
 def _is_primitive(val):
     if val is None:
@@ -33,6 +47,7 @@ def geometry_step(name, variables=None):
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            step_token = _current_step.set(name)
             try:
                 return func(*args, **kwargs)
             except Exception as e:
@@ -103,5 +118,7 @@ def geometry_step(name, variables=None):
                     exact_action=exact_action,
                     exact_parameters=exact_parameters
                 ) from e
+            finally:
+                _current_step.reset(step_token)
         return wrapper
     return decorator

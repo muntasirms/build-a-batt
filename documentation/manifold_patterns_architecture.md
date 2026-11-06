@@ -9,7 +9,7 @@ The system separates the **mathematical coordinate layout** of the manifolds fro
 2. **Drive the lightweight 2D Three.js wireframe** for real-time frontend previews.
 
 ### `ManifoldPattern` Base Class
-Located in `app/manifold_patterns.py`, this abstract base class defines the interface that all specific manifold patterns must implement. 
+Located in `buildabatt/manifold_patterns.py`, this abstract base class defines the interface that all specific manifold patterns must implement. 
 
 **Required Overrides:**
 - `get_name()`: Returns the string identifier for the pattern (e.g., `'straight'`).
@@ -54,7 +54,7 @@ The layout generators return a list of primitive shapes. The supported shape for
 
 ## How to Add a New Pattern
 
-1. **Create the Class:** Subclass `ManifoldPattern` in `app/manifold_patterns.py`.
+1. **Create the Class:** Subclass `ManifoldPattern` in `buildabatt/manifold_patterns.py`.
 2. **Implement Logic:** Write the mathematical generation logic in `get_fingers_layout` and `get_trunk_layout`. Return lists of valid shape dictionaries.
 3. **Validate Params:** Override `validate()` if your pattern requires specific constraints (e.g., overlap cannot exceed unit height).
 4. **Register:** Add your class to the `PATTERNS` dictionary at the bottom of the file (`PATTERNS = {p.get_name(): p for p in [StraightFingerPattern, ...]}`).

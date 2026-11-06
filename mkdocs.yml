@@ -38,5 +38,6 @@ extra_javascript:
 nav:
   - Home: index.md
   - Usage Guide: usage.md
+  - Scripting & CLI: scripting.md
   - Build Guide: build.md
   - Contributor Guide: contributing.md

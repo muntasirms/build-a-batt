@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buildabatt"
+dynamic = ["version"]
+description = "Parametric CAD generation for flow batteries and flow electrochemical cells: JSON in, cut-ready stack out."
+readme = "README.md"
+requires-python = ">=3.10"
+# TODO: add a `license` field once a LICENSE file is chosen for the repository.
+dependencies = [
+    "build123d>=0.11",
+    "pydantic>=2",
+]
+
+[project.optional-dependencies]
+web = ["fastapi", "uvicorn"]
+docs = ["mkdocs", "mkdocs-material"]
+dev = ["pytest", "httpx"]
+
+[project.scripts]
+buildabatt = "buildabatt.cli:main"
+
+[tool.setuptools]
+packages = ["buildabatt"]
+
+[tool.setuptools.dynamic]
+version = { attr = "buildabatt._version.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

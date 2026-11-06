@@ -5,8 +5,11 @@ try:
     from ocp_vscode import *
 except ImportError:
     pass
-from app.manifold_patterns import PATTERNS, _get_tangent_points
-from app.geometry_exceptions import geometry_step, GeometryStepError
+from buildabatt.manifold_patterns import PATTERNS, _get_tangent_points
+from buildabatt.geometry_exceptions import geometry_step, GeometryStepError
+from buildabatt.diagnostics import emit_warning
+
+CELL_ARCHITECTURES = ("battery", "fcdi_3", "fcdi_4")
 
 class FlowCellGenerator:
     """
@@ -100,6 +103,14 @@ class FlowCellGenerator:
         **kwargs
     ):
         self.num_cells = num_cells
+        if cell_architecture not in CELL_ARCHITECTURES:
+            emit_warning(
+                "unknown_cell_architecture",
+                f"Unknown cell_architecture '{cell_architecture}'; generated as a 2-stream 'battery'. "
+                f"Valid options: {list(CELL_ARCHITECTURES)}.",
+                step="Parameter Validation",
+                cell_architecture=cell_architecture,
+            )
         self.cell_architecture = cell_architecture
         self.middle_frame_thickness = middle_frame_thickness
         self.middle_chamber_pairs = middle_chamber_pairs
@@ -151,6 +162,24 @@ class FlowCellGenerator:
         self.diluate_dist_rate = diluate_distribution_growth_rate if diluate_distribution_growth_rate is not None else self.middle_dist_rate
         self.diluate_dist_pattern = diluate_distribution_pattern if diluate_distribution_pattern is not None else self.middle_dist_pattern
         self.diluate_trunk_geometry = diluate_trunk_geometry if diluate_trunk_geometry is not None else self.middle_trunk_geometry
+        if self.cell_architecture in ("fcdi_3", "fcdi_4"):
+            chambers = [("middle", middle_trunk_geometry, self.middle_trunk_geometry)]
+            if self.cell_architecture == "fcdi_4":
+                chambers.append(("diluate", diluate_trunk_geometry, self.diluate_trunk_geometry))
+            for chamber, explicit, effective in chambers:
+                if effective != "trapezoidal":
+                    inherited = explicit is None
+                    emit_warning(
+                        "parameter_not_applied",
+                        f"{chamber}_trunk_geometry resolved to '{effective}'"
+                        + (" (inherited from the electrode-stream settings)" if inherited else "")
+                        + f", but {chamber} chambers currently always use a tapered (trapezoidal) trunk.",
+                        severity="info" if inherited else "warning",
+                        step="Parameter Validation",
+                        parameter=f"{chamber}_trunk_geometry",
+                        value=effective,
+                    )
+
         self.port_dia = liquid_port_diameter
         self.port_radius = liquid_port_diameter / 2
         self.port_inset = port_inset_ratio
@@ -296,6 +325,36 @@ class FlowCellGenerator:
             if j < bestN - 1: x += gaps[j]
         return positions, bestN, best_s0, gaps
 
+    def _distribution_gaps(self, span, rib_thickness, pattern, rate, stream) -> List[float]:
+        """Channel gaps across the electrode edge, warning if none fit."""
+        _, _, _, gaps = self._layout_rectangles(span, rect_width=rib_thickness, growth=pattern, rate=rate)
+        if not gaps:
+            emit_warning(
+                "no_distribution_channels",
+                f"No {stream} distribution channels could be laid out across the {span:g} mm electrode edge "
+                f"(rib thickness {rib_thickness:g} mm, '{pattern}' spacing, growth rate {rate:g}); "
+                "electrolyte will only reach the electrode through the trunk. "
+                "Reduce rib thickness or the growth rate.",
+                stream=stream,
+                electrode_span=span,
+                rib_thickness=rib_thickness,
+                distribution_pattern=pattern,
+                distribution_growth_rate=rate,
+            )
+        return gaps
+
+    def _get_pattern(self):
+        pattern_cls = PATTERNS.get(self.manifold_type)
+        if pattern_cls is None:
+            emit_warning(
+                "unknown_manifold_type",
+                f"Unknown manifold_type '{self.manifold_type}'; fell back to 'straight'. "
+                f"Valid options: {sorted(PATTERNS)}.",
+                manifold_type=self.manifold_type,
+            )
+            pattern_cls = PATTERNS["straight"]
+        return pattern_cls()
+
     def _build_bolt_locations(self) -> List[Tuple[float, float]]:
         boltX = [self.plate_x / (self.bolts_per_side + 1) * i for i in range(1, self.bolts_per_side + 1)]
         boltY = [self.plate_y / (self.bolts_per_side + 1) * i for i in range(1, self.bolts_per_side + 1)]
@@ -307,13 +366,12 @@ class FlowCellGenerator:
         aa_y_min, aa_y_max = (self.plate_y - self.electrode_y) / 2, (self.plate_y + self.electrode_y) / 2
         dist_inlet_y, dist_outlet_y = aa_y_min - self.dist_len, aa_y_max + self.dist_len
 
-        _, _, _, gaps_ascending = self._layout_rectangles(
-            self.electrode_x, rect_width=self.rib_thickness, growth=self.dist_pattern, rate=self.dist_rate
+        gaps_ascending = self._distribution_gaps(
+            self.electrode_x, self.rib_thickness, self.dist_pattern, self.dist_rate, stream="electrode"
         )
         gaps_descending = list(reversed(gaps_ascending))
 
-        pattern_cls = PATTERNS.get(self.manifold_type, PATTERNS["straight"])
-        pattern = pattern_cls()
+        pattern = self._get_pattern()
         pattern.validate(
             rib_thickness=self.rib_thickness, 
             serpentine_amplitude=self.serpentine_amplitude,
@@ -450,8 +508,8 @@ class FlowCellGenerator:
 
         # Horizontal distribution fingers
         fingers = []
-        _, _, _, gaps_ascending = self._layout_rectangles(
-            self.electrode_y, rect_width=rib_t, growth=dist_p, rate=dist_r
+        gaps_ascending = self._distribution_gaps(
+            self.electrode_y, rib_t, dist_p, dist_r, stream=chamber_type
         )
         gaps_descending = list(reversed(gaps_ascending))
 
@@ -508,18 +566,18 @@ class FlowCellGenerator:
     # GEOMETRY GENERATORS
     # ==========================================================================
 
+    @geometry_step("Compute Wireframe Layout", variables=["plate_x", "plate_y", "electrode_x", "electrode_y", "manifold_type", "trunk_geometry", "rib_thickness"])
     def get_wireframe_layout(self) -> dict:
         aa_x_min, aa_x_max = (self.plate_x - self.electrode_x) / 2, (self.plate_x + self.electrode_x) / 2
         aa_y_min, aa_y_max = (self.plate_y - self.electrode_y) / 2, (self.plate_y + self.electrode_y) / 2
         dist_inlet_y, dist_outlet_y = aa_y_min - self.dist_len, aa_y_max + self.dist_len
 
-        _, _, _, gaps_ascending = self._layout_rectangles(
-            self.electrode_x, rect_width=self.rib_thickness, growth=self.dist_pattern, rate=self.dist_rate
+        gaps_ascending = self._distribution_gaps(
+            self.electrode_x, self.rib_thickness, self.dist_pattern, self.dist_rate, stream="electrode"
         )
         gaps_descending = list(reversed(gaps_ascending))
 
-        pattern_cls = PATTERNS.get(self.manifold_type, PATTERNS["straight"])
-        pattern = pattern_cls()
+        pattern = self._get_pattern()
         pattern.validate(
             rib_thickness=self.rib_thickness, 
             serpentine_amplitude=self.serpentine_amplitude,

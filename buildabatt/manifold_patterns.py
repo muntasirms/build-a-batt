@@ -1,7 +1,8 @@
 import math
 from typing import Tuple, List, Dict, Any
 from build123d import *
-from app.geometry_exceptions import geometry_step
+from buildabatt.geometry_exceptions import geometry_step
+from buildabatt.diagnostics import emit_warning
 
 def _get_tangent_points(circle_center, radius, target_point):
     cx, cy = circle_center
@@ -392,7 +393,15 @@ class ManifoldPattern:
         Delegates to the selected TrunkGeometry implementation.
         """
         trunk_type = kwargs.get('trunk_geometry', 'trapezoidal')
-        trunk_cls = TRUNK_GEOMETRIES.get(trunk_type, TrapezoidalTrunk)
+        trunk_cls = TRUNK_GEOMETRIES.get(trunk_type)
+        if trunk_cls is None:
+            emit_warning(
+                "unknown_trunk_geometry",
+                f"Unknown trunk_geometry '{trunk_type}'; fell back to 'trapezoidal'. "
+                f"Valid options: {sorted(TRUNK_GEOMETRIES)}.",
+                trunk_geometry=trunk_type,
+            )
+            trunk_cls = TrapezoidalTrunk
         trunk = trunk_cls()
         trunk.validate(**kwargs, manifold_max_width=manifold_max_width,
                        electrode_x=aa_x_max - aa_x_min)
@@ -490,11 +499,12 @@ class SerpentineFingerPattern(StraightFingerPattern):
         
     def validate(self, **kwargs):
         """Validate serpentine fingers configuration (deprecated)."""
-        import warnings
-        warnings.warn(
-            "SerpentineFingerPattern ('serpentine') is deprecated and not in use in the current version.",
-            DeprecationWarning,
-            stacklevel=2
+        emit_warning(
+            "deprecated_manifold_pattern",
+            "manifold_type 'serpentine' is deprecated and no longer offered in the webapp; "
+            "it is kept only so legacy build files still generate.",
+            severity="warning",
+            manifold_type="serpentine",
         )
         amp = kwargs.get('serpentine_amplitude', 2.0)
         rib = kwargs.get('rib_thickness', 1.0)
@@ -664,11 +674,12 @@ class HierarchicalBranchingPattern(ManifoldPattern):
         
     def validate(self, **kwargs):
         """Validate branching configuration (deprecated)."""
-        import warnings
-        warnings.warn(
-            "HierarchicalBranchingPattern ('hierarchical_branching') is deprecated and not in use in the current version.",
-            DeprecationWarning,
-            stacklevel=2
+        emit_warning(
+            "deprecated_manifold_pattern",
+            "manifold_type 'hierarchical_branching' is deprecated and no longer offered in the webapp; "
+            "it is kept only so legacy build files still generate.",
+            severity="warning",
+            manifold_type="hierarchical_branching",
         )
         bf = kwargs.get('branching_factor', 2)
         md = kwargs.get('max_depth', 3)

@@ -1,0 +1,11 @@
+Bill of Materials for 2 Cell FCDI (4-Stream) Stack (1 middle chamber pair(s) per cell):
+- Current Collectors: 2
+- Endplates: 2
+- Flow Frames (Electrode / Slurry): 4
+- Flow Frames (Concentrate): 2
+- Flow Frames (Diluate): 2
+- Total Flow Frames: 8
+- Separators (Ion Exchange Membranes): 6
+- Gaskets: 21
+- Graphite Felt: 4
+- Grommets: 24
