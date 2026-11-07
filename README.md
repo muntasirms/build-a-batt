@@ -59,18 +59,20 @@ The cell architecture is a parameter too:
 Middle chambers get their own manifold settings and orthogonal ports, so each stream stays hydraulically isolated.
 
 <p align="center">
-  <img src="readme_assets/images/flow_paths.png" width="820" alt="Anode and cathode flow frames side by side. The anolyte enters the lower-left port, crosses the felt electrode front to back and leaves through the upper-right port. The cathode frame is the same part flipped, so the catholyte uses the other diagonal port pair and crosses in the opposite direction">
+  <img src="readme_assets/images/flow_paths.png" width="820" alt="Anode and cathode flow frames with serpentine manifold trunks, side by side. The anolyte enters the lower-left port, snakes through the serpentine inlet trunk, crosses the felt electrode front to back and leaves through the outlet trunk and the upper-right port. The cathode frame is the same part flipped, so the catholyte uses the other diagonal port pair and crosses in the opposite direction">
 </p>
 
-Each flow frame routes its stream from its own inlet port through a tapered distribution manifold, across the electrode, and out the diagonally opposite port. The anode and cathode use the *same* cut part, flipped, so one design file covers both electrodes.
+Each flow frame routes its stream from its own inlet port through a manifold trunk, across the electrode, and out the diagonally opposite port. The frames above use a serpentine trunk: a long, narrow channel whose innermost pass runs open along the edge of the felt, so the stream enters along the whole electrode edge. The anode and cathode use the *same* cut part, flipped, so one design file covers both electrodes.
 
 ## Simulation-ready geometry
 
 <p align="center">
-  <img src="readme_assets/images/fluid_domain.png" width="820" alt="The exported fluid domain of one 200 mm electrode stream, coloured with an illustrative concentration gradient and streamlines from inlet to outlet">
+  <img src="readme_assets/images/fluid_domain.png" width="820" alt="The exported fluid domain of one 200 mm electrode stream with serpentine trunks, coloured with an illustrative pressure field that falls along the serpentine inlet trunk, across the electrode and along the outlet trunk, with streamlines from inlet to outlet">
 </p>
 
 Every build also exports the **wetted fluid domain** of each stream (electrode region, distribution channels and ports) as a separate STEP file. That gives you a ready-made geometry for COMSOL fluid-flow and electrochemical models, or for any CFD mesher, and it's always consistent with the parts you cut. Native OpenFOAM case export is planned for a future release.
+
+The manifold is a parameter too. Switch between a tapered and a serpentine trunk, change channel width and path length, or swap the distribution pattern (straight fingers or tiled unit cells) and adjust rib thickness and growth rate, then regenerate. Mesh each variant's fluid domain to compare **flow distribution** across the electrode and **pressure drop** through the cell before you cut a single part, or script the whole sweep with the [Python API](#quick-start).
 
 *The colouring above is illustrative; Build a Batt exports the geometry, and you bring the solver.*
 

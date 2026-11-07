@@ -1,7 +1,8 @@
 """
 Record readme_assets/images/webapp_demo.gif: the webapp driven by a script
 (pick a preset, edit dimensions with the live wireframe updating, switch cell
-architecture, generate, explode and orbit the 3D assembly).
+architecture, switch the manifold trunk to a serpentine channel, generate,
+explode and orbit the 3D assembly).
 
 Requires: pip install playwright pillow ; Chrome or Edge installed ; ffmpeg on PATH.
 Run from the repository root:
@@ -75,6 +76,18 @@ async def drive(page, rec):
     await page.select_option("#cell_architecture", "battery")
     await page.dispatch_event("#cell_architecture", "change")
     await page.wait_for_timeout(1200)
+
+    # Switch the manifold trunk to a serpentine channel, then lengthen its path (the wireframe redraws each time).
+    await page.click("summary:has-text('Cell Dimensions')")          # collapse, so the manifold section is in view
+    await page.click("#electrode-manifold-title")
+    await page.wait_for_timeout(600)
+    await page.locator("#trunk_geometry").scroll_into_view_if_needed()
+    await page.wait_for_timeout(500)
+    await page.select_option("#trunk_geometry", "serpentine")
+    await page.dispatch_event("#trunk_geometry", "change")
+    await page.wait_for_timeout(1800)
+    await type_into(page, "#serpentine_trunk_total_length", "400")
+    await page.wait_for_timeout(1500)
 
     # Generate (the CAD export takes a while server-side: do not record the wait).
     await page.click("#generate-btn")

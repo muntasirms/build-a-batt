@@ -11,8 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *  # noqa: F401,F403
 
-sc = setup(width_px=2400, height_px=1150, samples=32, style="illustration",
-           illustrate=dict(fig_width_mm=2400 / 600 * 25.4, outline_pt=0.4, bands=3, shadow="none"))
+sc = photo_setup(2400, 1150, samples=40)
 
 builds = ["MIT Gen2", "FBRC Large Format", "Big Stack"]
 anchors = {}
@@ -46,5 +45,6 @@ for k, name in enumerate(builds):
 
 span = x - 1.25
 look(target=(span / 2, 0.0, 0.7), elev_deg=20, azim_deg=18, dist=26, lens_mm=60)
-soft_lights()
+studio_lights(center=(span / 2, 0.0, 0.7), radius=6.0)
+shadow_floor(z=-0.005)
 render(sc, "sizes", anchors)

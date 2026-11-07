@@ -10,7 +10,7 @@ start at 3D anchor points the render scripts project into the image.
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "readme_assets" / "images" / "raw"
@@ -42,13 +42,20 @@ def font(size, bold=False):
     return ImageFont.load_default()
 
 
-def load(name, pad=24, scale=1.0, alpha_min=8):
-    """Raw render cropped to its content (+pad), optionally scaled; anchors moved to match."""
+def load(name, pad=70, scale=1.0, solid=200):
+    """Raw render cropped to its solid content (+pad), optionally scaled; anchors moved to match.
+    Soft floor shadows (partial alpha) extend past the crop, so alpha is feathered to zero over the pad."""
     im = Image.open(RAW / f"{name}.png").convert("RGBA")
     meta = json.loads((RAW / f"{name}.png.json").read_text())
-    l, t, r, b = im.getchannel("A").point(lambda a: 255 if a > alpha_min else 0).getbbox()
+    l, t, r, b = im.getchannel("A").point(lambda a: 255 if a > solid else 0).getbbox()
     l, t, r, b = max(l - pad, 0), max(t - pad, 0), min(r + pad, im.width), min(b + pad, im.height)
     im = im.crop((l, t, r, b))
+    w, h = im.size
+    ramp = lambda n: [min(1.0, min(i, n - 1 - i) / pad) for i in range(n)]
+    fx, fy = ramp(w), ramp(h)
+    feather = Image.new("L", (w, h))
+    feather.putdata([round(255 * min(x, y)) for y in fy for x in fx])
+    im.putalpha(ImageChops.multiply(im.getchannel("A"), feather))
     anchors = {k: ((x - l) * scale, (y - t) * scale) for k, (x, y) in meta["anchors"].items()}
     if scale != 1.0:
         im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
@@ -137,8 +144,8 @@ def stack():
 
 # ── 2. Flow across the anode and cathode ───────────────────────────────────────
 def flow_paths():
-    art, A = load("flow_paths", scale=0.95)
-    W, H = art.width + 80, art.height + 230
+    art, A = load("flow_paths", scale=0.72)
+    W, H = art.width + 80, art.height + 250
     f = Figure(W, H)
     A = f.paste(art, A, 40, 110)
     for name, title, sub in [("anode", "Anode flow frame", "anolyte crosses the felt front to back"),
@@ -151,17 +158,17 @@ def flow_paths():
         color = STREAM["anolyte" if name == "anode" else "catholyte"]
         f.text((ix, iy - 6), "in", size=24, bold=True, fill=color, anchor="ms")
         f.text((ox, oy - 6), "out", size=24, bold=True, fill=color, anchor="ms")
-    mx, my = A["anode_manifold"]
-    ly = H - 70
+    mx, my = A["anode_trunk"]
+    ly = H - 96
     f.leader((mx, my + 4), (mx, ly - 8))
-    f.text((mx - 40, ly), "Tapered distribution manifold (a through-cut channel) spreads the inlet flow across the electrode",
-           size=23, fill=MUTED, anchor="la")
+    f.text((mx - 40, ly), "Serpentine trunk: a long, narrow through-cut channel", size=23, fill=MUTED, anchor="la")
+    f.text((mx - 40, ly + 32), "whose last pass feeds the whole electrode edge", size=23, fill=MUTED, anchor="la")
     f.save("flow_paths")
 
 
 # ── 3. Fluid domain for simulation ────────────────────────────────────────────
 def fluid_domain():
-    art, A = load("fluid_domain", scale=0.62, alpha_min=90)
+    art, A = load("fluid_domain", scale=0.52)
     W, H = max(art.width + 330, 1240), art.height + 150
     f = Figure(W, H)
     A = f.paste(art, A, 30, 40)
@@ -180,9 +187,9 @@ def fluid_domain():
     f.d.rectangle([bx, by, bx + bw, by + bh], outline=LINE)
     f.text((bx + bw + 12, by), "1.0", size=22, anchor="lm")
     f.text((bx + bw + 12, by + bh), "0.0", size=22, anchor="lm")
-    f.text((bx - 6, by - 78), "Reactant", size=24, bold=True)
-    f.text((bx - 6, by - 48), "concentration", size=22, fill=MUTED)
-    f.text((30, H - 96), "Exported fluid domain of one 200 mm electrode stream (thickness exaggerated 4×).", size=23)
+    f.text((bx - 6, by - 78), "Pressure", size=24, bold=True)
+    f.text((bx - 6, by - 48), "normalised", size=22, fill=MUTED)
+    f.text((30, H - 96), "Exported fluid domain of one 200 mm electrode stream with serpentine trunks (thickness exaggerated 4×).", size=23)
     f.text((30, H - 60), "Colours and streamlines are illustrative, not a simulation result: mesh the STEP in COMSOL or a CFD tool.",
            size=21, fill=MUTED)
     f.save("fluid_domain")

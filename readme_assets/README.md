@@ -6,15 +6,16 @@ Everything used to produce the figures in the top-level `README.md`. Nothing in 
 readme_assets/
 ├── images/                     final figures referenced by README.md
 │   └── raw/                    unlabelled Blender renders + projected anchor points (.png.json)
-├── geometry/                   geometry generated for the renders (4-stream FCDI build, fluid domains as STL)
+├── params/                     build parameters for the renders (serpentine battery, 3- and 4-stream FCDI)
+├── geometry/                   builds generated from params/, plus fluid domains as STL
 └── scripts/
-    ├── prepare_geometry.py     builds geometry/ with the buildabatt library
+    ├── prepare_geometry.py     builds geometry/ from params/ with the buildabatt library
     ├── render_all.py           runs every Blender scene, then annotate.py
     ├── annotate.py             crops renders and adds labels, leader lines and legends (Pillow)
     ├── capture_webapp_gif.py   drives the webapp with Playwright and records webapp_demo.gif
     └── blender/
         ├── scene_kit.py        Blender kit from the schematic-figure skill (illustration-mode renderer)
-        ├── common.py           part import / placement, arrows, palette
+        ├── common.py           part import / placement, photoreal materials and studio lighting, arrows, serpentine centrelines
         └── render_*.py         one scene per figure
 ```
 
@@ -35,4 +36,6 @@ Set `BLENDER` to the Blender executable if it is not on PATH. To relabel without
 
 - Stack order, part orientation and port assignments follow the webapp's 3D viewer (`getAssemblySequence` / `loadAssembly` in `app/static/index.html`). The cathode frame is the anode part mirrored in Y, so the two streams use opposite diagonal port pairs.
 - The 4-stream figure draws `2 * pairs + 1` membranes per cell, matching the generator's BOM. Membranes are drawn as generic ion-exchange membranes, because AEM vs CEM placement depends on electrode polarity.
-- The colours and streamlines on the fluid domain are illustrative, not a simulation result. The image says so.
+- Streamlines in the flow-path and fluid-domain figures follow the serpentine trunk centreline computed from the build parameters (`serpentine_centerlines` mirrors `SerpentineTrunk` in `buildabatt/manifold_patterns.py`).
+- The colours on the fluid domain are an illustrative pressure field, not a simulation result, and the image says so. Pressure falls linearly along each serpentine trunk and uniformly across the felt between the two open edge passes.
+- The 3- and 4-stream FCDI builds use a 110 mm electrode width so the electrode streams clear the middle chambers' orthogonal ports; the webapp presets match.

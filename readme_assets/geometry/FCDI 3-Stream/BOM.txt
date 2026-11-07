@@ -1,0 +1,12 @@
+Bill of Materials for 2 Cell FCDI (3-Stream) Stack:
+- Current Collectors: 2
+- Endplates: 2
+- Flow Frames (Electrode / Slurry): 4
+- Flow Frames (Middle / Desalination): 2
+- Total Flow Frames: 6
+- Separators (AEM): 2
+- Separators (CEM): 2
+- Total Separators: 4
+- Gaskets: 15
+- Graphite Felt: 4
+- Grommets: 24

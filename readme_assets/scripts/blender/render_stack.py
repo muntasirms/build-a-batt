@@ -26,8 +26,7 @@ inset = P["port_inset_ratio"]
 i0, i1 = W * inset, W * (1 - inset)
 GAP = 0.55  # exploded spacing between successive parts (scene units)
 
-sc = setup(width_px=1150, height_px=2000, samples=32, style="illustration",
-           illustrate=dict(fig_width_mm=1150 / 600 * 25.4, outline_pt=0.45, bands=3, shadow="none"))
+sc = photo_setup(1150, 2000, samples=40)
 
 sequence = [  # (label, file, color, mirror_y, felt)
     ("End plate", "end_plate/end_plate_flat.stl", COLORS["end_plate"], False, False),
@@ -90,6 +89,6 @@ loc = (target[0] - math.sin(azim) * math.cos(elev) * dist,
        target[1] - math.cos(azim) * math.cos(elev) * dist,
        target[2] + math.sin(elev) * dist)
 camera_look(loc=loc, target=target, lens_mm=80)
-soft_lights()
+studio_lights(center=target, radius=7.0)
 
 render(sc, "stack_exploded", anchors)

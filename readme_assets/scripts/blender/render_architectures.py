@@ -19,8 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *  # noqa: F401,F403
 
-sc = setup(width_px=2400, height_px=1700, samples=32, style="illustration",
-           illustrate=dict(fig_width_mm=2400 / 600 * 25.4, outline_pt=0.4, bands=3, shadow="none"))
+sc = photo_setup(2400, 1700, samples=40)
 
 GAP = 0.78
 IEM = "#b9b1d6"  # 4-stream: membrane type depends on polarity, so drawn as generic ion-exchange membranes
@@ -81,5 +80,5 @@ for c, (name, layers) in enumerate(cores):
         anchors[f"core{c}_layer{k}"] = to_world(W, H * 0.3, 0, W, H, z0, offset=off)
 
 look(target=(0.0, 0.0, 2.2), elev_deg=44, azim_deg=0, dist=22, lens_mm=50)
-soft_lights()
+studio_lights(center=(0.0, 0.0, 2.2), radius=7.0)
 render(sc, "architectures", anchors)

@@ -1,0 +1,7 @@
+Bill of Materials for 2 Cell Stack:
+- Current Collectors: 2
+- Endplates: 2
+- Gaskets: 11
+- Flow Frames: 4
+- Separators: 2
+- Graphite Felt: 4
