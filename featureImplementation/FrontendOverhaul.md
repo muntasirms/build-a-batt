@@ -10,7 +10,7 @@ Known follow-ups:
   and the battery BOM omits bipolar plates and grommets. One of the two needs correcting.
 - `check()` accepts an electrode window that runs into the ports or bolt holes
   (for example `electrode_y` 195 on a 200 mm plate), so the designer cannot flag it.
-- `readme_assets/images/webapp_demo.gif` shows the old UI.
+- ~~`webapp_demo.gif` shows the old UI~~: replaced by `webapp_scale.gif`, `webapp_hardware.gif` and `webapp_build.gif` (`readme_assets/scripts/capture_webapp_gif.py`).
 
 ## Why
 
@@ -164,4 +164,3 @@ The existing `/wireframe`, `/generate`, `/download*` routes stay as they are.
 ## Out of scope for now
 - Live performance estimates (pressure drop, power).
 - A light theme.
-- Re-recording `readme_assets/images/webapp_demo.gif` (needs a screen recording).

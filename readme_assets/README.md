@@ -12,7 +12,7 @@ readme_assets/
     ├── prepare_geometry.py     builds geometry/ from params/ with the buildabatt library
     ├── render_all.py           runs every Blender scene, then annotate.py
     ├── annotate.py             crops renders and adds labels, leader lines and legends (Pillow)
-    ├── capture_webapp_gif.py   drives the webapp with Playwright and records webapp_demo.gif
+    ├── capture_webapp_gif.py   drives the webapp with Playwright and records webapp_scale.gif, webapp_hardware.gif and webapp_build.gif
     └── blender/
         ├── scene_kit.py        Blender kit from the schematic-figure skill (illustration-mode renderer)
         ├── common.py           part import / placement, photoreal materials and studio lighting, arrows, serpentine centrelines
@@ -34,7 +34,7 @@ Set `BLENDER` to the Blender executable if it is not on PATH. To relabel without
 
 ## Accuracy notes
 
-- Stack order, part orientation and port assignments follow the webapp's 3D viewer (`getAssemblySequence` / `loadAssembly` in `app/static/index.html`). The cathode frame is the anode part mirrored in Y, so the two streams use opposite diagonal port pairs.
+- Stack order, part orientation and port assignments follow the webapp's 3D viewer (`assemblySequence` in `app/static/js/assembly.js`). The cathode frame is the anode part mirrored in Y, so the two streams use opposite diagonal port pairs.
 - The 4-stream figure draws `2 * pairs + 1` membranes per cell, matching the generator's BOM. Membranes are drawn as generic ion-exchange membranes, because AEM vs CEM placement depends on electrode polarity.
 - Streamlines in the flow-path and fluid-domain figures follow the serpentine trunk centreline computed from the build parameters (`serpentine_centerlines` mirrors `SerpentineTrunk` in `buildabatt/manifold_patterns.py`).
 - The colours on the fluid domain are an illustrative pressure field, not a simulation result, and the image says so. Pressure falls linearly along each serpentine trunk and uniformly across the felt between the two open edge passes.

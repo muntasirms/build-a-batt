@@ -28,11 +28,25 @@ Most flow cells are drawn once in a GUI CAD program and then redrawn every new s
 
 ## Design with the webapp GUI - or automate design programmatically with the CLI
 
+The **webapp** lets you design a cell interactively. Start from a reactor type or a proven cell, edit the essentials while a live plan view checks the geometry, apply recipes for goals such as lower pressure drop, generate the full assembly, inspect it in 3D, download the fabrication files, and follow a step-by-step build guide for your exact parts.
+
+**Scale a lab cell up to 400 mm, then down to 60 mm.** Recipes handle the related changes (ports, grommets, bolts, end plates) and the plan view checks every edit.
+
 <p align="center">
-  <img src="readme_assets/images/webapp_demo.gif" width="900" alt="The Build a Batt webapp: choosing a preset, editing plate and electrode dimensions with a live wireframe preview, switching cell architecture, generating the assembly and exploding the 3D stack">
+  <img src="readme_assets/images/webapp_scale.gif" width="900" alt="The Build a Batt webapp: starting from the 80 mm MIT Gen2 preset, applying the scale-up recipe to reach a 200 mm cell, editing the plate to 400 mm with a 676 cm² electrode, applying the clamping recipe, viewing the 3D stack, then scaling down to a 60 mm cell with M3 bolts and narrower manifolds">
 </p>
 
-The **webapp** lets you design a cell interactively. Start from a reactor type or a proven cell, edit the essentials while a live plan view checks the geometry, apply recipes for goals such as lower pressure drop, generate the full assembly, inspect it in 3D, download the fabrication files, and follow a step-by-step build guide for your exact parts.
+**Fit an existing design to the hardware you have.** Import a `build_parameters.json`, resize the bolt pattern and ports, add printed hose barbs, and generate every part.
+
+<p align="center">
+  <img src="readme_assets/images/webapp_hardware.gif" width="900" alt="The Build a Batt webapp: importing a build_parameters.json, changing to four M5 bolts per side and 8 mm ports, enabling hose barbs sized to the tubing, generating the assembly, then exploding the 3D stack with bolts shown">
+</p>
+
+**Assemble it step by step.** The build guide walks through your generated parts one layer at a time.
+
+<p align="center">
+  <img src="readme_assets/images/webapp_build.gif" width="900" alt="The Build a Batt build guide: materials, then each layer of the stack dropping into place in 3D (end plate, current collector, grommets, gaskets, flow frames, separator), through to clamping">
+</p>
 
 ## One parametric design, any scale
 
