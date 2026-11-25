@@ -261,7 +261,7 @@ def exploded(design_dir, P, layers, gap, offset=(0.0, 0.0), base_z=0.0):
     """Stack `layers` bottom-to-top with uniform spacing. Each layer is a dict:
       file (relative to design_dir), color, mirror_x/mirror_y (bool),
       fill: colour of a slab filling the active-area window (felt / flow electrode / spacer), or None,
-      fill_t: slab thickness in mm (default plate_z_flow).
+      fill_t: slab thickness in mm (default electrode_gap).
     Returns the list of layer base heights (scene units)."""
     W, H = P["plate_x"], P["plate_y"]
     levels = []
@@ -271,7 +271,7 @@ def exploded(design_dir, P, layers, gap, offset=(0.0, 0.0), base_z=0.0):
         place(design_dir / layer["file"], W, H, z0, layer["color"],
               mirror_x=layer.get("mirror_x", False), mirror_y=layer.get("mirror_y", False), offset=offset)
         if layer.get("fill"):
-            slab(W / 2, H / 2, P["electrode_x"], P["electrode_y"], layer.get("fill_t", P["plate_z_flow"]),
+            slab(W / 2, H / 2, P["electrode_x"], P["electrode_y"], layer.get("fill_t", P["electrode_gap"]),
                  W, H, z0, layer["fill"], offset=offset, rough=0.9)
     return levels
 

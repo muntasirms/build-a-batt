@@ -32,7 +32,7 @@ Today, most flow cells are drawn once in a GUI CAD program and then redrawn by h
   <img src="readme_assets/images/webapp_demo.gif" width="900" alt="The Build a Batt webapp: choosing a preset, editing plate and electrode dimensions with a live wireframe preview, switching cell architecture, generating the assembly and exploding the 3D stack">
 </p>
 
-The **webapp** lets you design a cell interactively. Start from a preset, edit any parameter while a live 2D wireframe checks the geometry, generate the full assembly, inspect it in 3D, and download the fabrication files with a bill of materials and an assembly guide.
+The **webapp** lets you design a cell interactively. Start from a reactor type or a proven cell, edit the essentials while a live plan view checks the geometry, apply recipes for goals such as lower pressure drop, generate the full assembly, inspect it in 3D, download the fabrication files, and follow a step-by-step build guide for your exact parts.
 
 ## One parametric design, any scale
 

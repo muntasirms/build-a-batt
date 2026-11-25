@@ -1,10 +1,10 @@
 {
     "cell_architecture": "fcdi_4",
-    "middle_frame_thickness": 1,
+    "middle_gap": 1,
     "middle_chamber_pairs": 1,
     "plate_x": 200,
     "plate_y": 200,
-    "plate_z_flow": 1,
+    "electrode_gap": 1,
     "electrode_x": 110,
     "electrode_y": 130,
     "num_cells": 2,

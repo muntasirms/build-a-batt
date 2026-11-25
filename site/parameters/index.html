@@ -1,0 +1,1905 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Parametric flow battery and flow electrochemical cell generator">
+      
+      
+        <meta name="author" content="Stygian Energy">
+      
+      
+      
+        <link rel="prev" href="../usage/">
+      
+      
+        <link rel="next" href="../recipes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Parameter reference - Build a Batt</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#parameter-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Build a Batt" class="md-header__button md-logo" aria-label="Build a Batt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Build a Batt
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Parameter reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../usage/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Using the designer
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Parameter reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../recipes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Design recipes
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../build/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Fabrication & assembly
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../scripting/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Scripting & CLI
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../contributing/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Contributor guide
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Open the designer
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Build a Batt" class="md-nav__button md-logo" aria-label="Build a Batt" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Build a Batt
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using the designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#cell-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cell architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cell architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cell_architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cell architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#essentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Essentials
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Essentials">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plate_x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plate size X
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plate_y" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plate size Y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#electrode_x" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Electrode window X
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#electrode_y" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Electrode window Y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#electrode_gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Electrode gap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Middle gap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_chamber_pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chamber pairs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#num_cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#liquid_port_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port diameter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bolts_per_side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bolts per side
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bolt_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bolt hole
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flow-distribution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flow distribution
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Flow distribution">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#manifold_type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel pattern
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tiled_shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unit cell shape
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tiled_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unit cell width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tiled_height" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unit cell length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tiled_overlap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unit cell overlap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manifold_max_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold max width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manifold_min_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold min width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distribution_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distribution length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trunk_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold trunk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serpentine_trunk_channel_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serpentine channel width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serpentine_trunk_total_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serpentine path length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distribution_growth_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel growth rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rib_thickness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rib thickness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#distribution_pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel spacing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manifold_wall_thickness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#middle-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Middle stream
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Middle stream">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#middle_manifold_max_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold max width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_manifold_min_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold min width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_distribution_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distribution length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_trunk_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold trunk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_distribution_growth_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel growth rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_rib_thickness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rib thickness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#middle_distribution_pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel spacing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diluate-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diluate stream
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Diluate stream">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mirror_concentrate_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Same as concentrate stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_manifold_max_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold max width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_manifold_min_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold min width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_distribution_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distribution length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_trunk_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifold trunk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_distribution_growth_rate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel growth rate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_rib_thickness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rib thickness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diluate_distribution_pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Channel spacing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ports-hose-barbs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ports &amp; hose barbs
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ports &amp; hose barbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#port_inset_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Port inset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#use_hose_barbs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrated hose barbs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_total_height" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb height
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_inner_radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb bore radius
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_stem_radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb stem radius
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_outer_radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb ridge radius
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb ridges
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#barb_base_fillet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Barb base fillet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#end-plates-outline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End plates &amp; outline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="End plates &amp; outline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#endplate_z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End plate thickness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endplate_x_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End plate border X
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endplate_y_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        End plate border Y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fillet_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corner rounding
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#current-collectors-grommets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Current collectors &amp; grommets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Current collectors &amp; grommets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#current_collector_x_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collector overhang X
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current_collector_y_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collector overhang Y
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current_collector_tab_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tab length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current_collector_tab_width" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tab width
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#current_collector_tab_hole_radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tab hole radius
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grommet_outer_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grommet bore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grommet_fit_tolerance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grommet clearance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gaskets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gaskets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Gaskets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gasket_x_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gasket overhang X
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gasket_y_offset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gasket overhang Y
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fabrication & assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripting & CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributor guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open the designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="parameter-reference">Parameter reference<a class="headerlink" href="#parameter-reference" title="Permanent link">&para;</a></h1>
+<p>Every field in the designer, what it controls and why you might change it. The same
+text appears when you press the <strong>i</strong> button next to a field in the
+<a href="/">designer</a>, and each entry has a <strong>Try it</strong> button that opens the designer
+with that field selected.</p>
+<p>Lengths are in millimetres. A build is fully described by these keys in one
+<code>build_parameters.json</code>; any key you leave out uses its default. See
+<a href="../scripting/">Scripting &amp; CLI</a> to use the same keys from Python.</p>
+<h2 id="cell-architecture">Cell architecture<a class="headerlink" href="#cell-architecture" title="Permanent link">&para;</a></h2>
+<h3 id="cell_architecture">Cell architecture<a class="headerlink" href="#cell_architecture" title="Permanent link">&para;</a></h3>
+<p><code>cell_architecture</code> · default <code>battery</code></p>
+<p>The stack architecture. A redox flow battery has two streams separated by one membrane. Flow capacitive deionization (FCDI) and electrodialysis add one middle chamber (3 streams) or repeating concentrate and diluate chamber pairs (4 streams), fed through side ports.</p>
+<p>Options: <code>battery</code> (Battery, 2 streams), <code>fcdi_3</code> (FCDI, 3 streams), <code>fcdi_4</code> (FCDI, 4 streams).</p>
+<p><a class="md-button" href="/?focus=cell_architecture">Try it in the designer</a></p>
+<h2 id="essentials">Essentials<a class="headerlink" href="#essentials" title="Permanent link">&para;</a></h2>
+<p>These set most of the design.</p>
+<h3 id="plate_x">Plate size X<a class="headerlink" href="#plate_x" title="Permanent link">&para;</a></h3>
+<p><code>plate_x</code> · mm · default 200</p>
+<p>Outer width of every layer in the stack. Every other part is sized relative to the plate.</p>
+<p><a class="md-button" href="/?focus=plate_x">Try it in the designer</a></p>
+<h3 id="plate_y">Plate size Y<a class="headerlink" href="#plate_y" title="Permanent link">&para;</a></h3>
+<p><code>plate_y</code> · mm · default 200</p>
+<p>Outer height of every layer in the stack. Every other part is sized relative to the plate.</p>
+<p><a class="md-button" href="/?focus=plate_y">Try it in the designer</a></p>
+<h3 id="electrode_x">Electrode window X<a class="headerlink" href="#electrode_x" title="Permanent link">&para;</a></h3>
+<p><code>electrode_x</code> · mm · default 130</p>
+<p>Width of the active electrode area cut out of the flow frame. The flow channels fill this window.</p>
+<p><a class="md-button" href="/?focus=electrode_x">Try it in the designer</a></p>
+<h3 id="electrode_y">Electrode window Y<a class="headerlink" href="#electrode_y" title="Permanent link">&para;</a></h3>
+<p><code>electrode_y</code> · mm · default 130</p>
+<p>Height of the active electrode area cut out of the flow frame. The manifolds sit above and below it, so leave room between the window and the ports.</p>
+<p><a class="md-button" href="/?focus=electrode_y">Try it in the designer</a></p>
+<h3 id="electrode_gap">Electrode gap<a class="headerlink" href="#electrode_gap" title="Permanent link">&para;</a></h3>
+<p><code>electrode_gap</code> · mm · default 1</p>
+<p>Current-collector-to-membrane distance across each electrode chamber, set by the flow frame thickness. This is the key charge-transport length of the cell: it fixes the compressed electrode thickness and the channel depth. A thinner gap lowers ohmic resistance but raises pressure drop.</p>
+<p><em>Called <code>plate_z_flow</code> in older build files; those still load.</em></p>
+<p><a class="md-button" href="/?focus=electrode_gap">Try it in the designer</a></p>
+<h3 id="middle_gap">Middle gap<a class="headerlink" href="#middle_gap" title="Permanent link">&para;</a></h3>
+<p><code>middle_gap</code> · mm · default 1</p>
+<p>Membrane-to-membrane distance across each middle chamber, set by the middle flow frame thickness. This is the ion-transport length through the middle stream: a thinner gap lowers resistance but raises pressure drop and the risk of the membranes touching.</p>
+<p><em>Used in FCDI 3-stream or FCDI 4-stream cells.</em></p>
+<p><em>Called <code>middle_frame_thickness</code> in older build files; those still load.</em></p>
+<p><a class="md-button" href="/?focus=middle_gap">Try it in the designer</a></p>
+<h3 id="middle_chamber_pairs">Chamber pairs<a class="headerlink" href="#middle_chamber_pairs" title="Permanent link">&para;</a></h3>
+<p><code>middle_chamber_pairs</code> · pairs · default 1</p>
+<p>Number of repeating concentrate and diluate chamber pairs between the electrode chambers of each cell.</p>
+<p><em>Used in FCDI 4-stream cells.</em></p>
+<p><a class="md-button" href="/?focus=middle_chamber_pairs">Try it in the designer</a></p>
+<h3 id="num_cells">Cells<a class="headerlink" href="#num_cells" title="Permanent link">&para;</a></h3>
+<p><code>num_cells</code> · default 1</p>
+<p>Number of cells in the stack. Each extra cell adds a pair of electrode flow frames and a separator, divided from the previous cell by a bipolar plate. Cells are electrically in series and hydraulically in parallel.</p>
+<p><a class="md-button" href="/?focus=num_cells">Try it in the designer</a></p>
+<h3 id="liquid_port_diameter">Port diameter<a class="headerlink" href="#liquid_port_diameter" title="Permanent link">&para;</a></h3>
+<p><code>liquid_port_diameter</code> · mm · default 10</p>
+<p>Diameter of the circular inlet and outlet ports, cut through every layer. Size it to your tubing, fitting or tap drill.</p>
+<p><a class="md-button" href="/?focus=liquid_port_diameter">Try it in the designer</a></p>
+<h3 id="bolts_per_side">Bolts per side<a class="headerlink" href="#bolts_per_side" title="Permanent link">&para;</a></h3>
+<p><code>bolts_per_side</code> · per side · default 3</p>
+<p>Bolt holes evenly spaced along each of the four edges. More bolts clamp more evenly but take longer to assemble.</p>
+<p><a class="md-button" href="/?focus=bolts_per_side">Try it in the designer</a></p>
+<h3 id="bolt_diameter">Bolt hole<a class="headerlink" href="#bolt_diameter" title="Permanent link">&para;</a></h3>
+<p><code>bolt_diameter</code> · mm · default 6.3</p>
+<p>Clearance hole for the clamping bolts. Use the nominal diameter plus a little clearance, for example 6.3 mm for M6.</p>
+<p><a class="md-button" href="/?focus=bolt_diameter">Try it in the designer</a></p>
+<h2 id="flow-distribution">Flow distribution<a class="headerlink" href="#flow-distribution" title="Permanent link">&para;</a></h2>
+<p>Manifolds and channels that spread the electrode streams across the electrode.</p>
+<h3 id="manifold_type">Channel pattern<a class="headerlink" href="#manifold_type" title="Permanent link">&para;</a></h3>
+<p><code>manifold_type</code> · default <code>straight</code></p>
+<p>How the channels fill the electrode window. Straight interdigitated fingers are the standard choice.</p>
+<p>Options: <code>straight</code> (Straight fingers), <code>tiled</code> (Tiled unit cells).</p>
+<p><a class="md-button" href="/?focus=manifold_type">Try it in the designer</a></p>
+<h3 id="tiled_shape">Unit cell shape<a class="headerlink" href="#tiled_shape" title="Permanent link">&para;</a></h3>
+<p><code>tiled_shape</code> · default <code>diamond</code></p>
+<p>Shape of the unit cell repeated along each channel.</p>
+<p>Options: <code>diamond</code> (Diamond), <code>circle</code> (Circle), <code>droplet</code> (Droplet).</p>
+<p><em>Used when Channel pattern is <code>tiled</code>.</em></p>
+<p><a class="md-button" href="/?focus=tiled_shape">Try it in the designer</a></p>
+<h3 id="tiled_width">Unit cell width<a class="headerlink" href="#tiled_width" title="Permanent link">&para;</a></h3>
+<p><code>tiled_width</code> · mm · default 3</p>
+<p>Width of each repeating unit cell.</p>
+<p><em>Used when Channel pattern is <code>tiled</code>.</em></p>
+<p><a class="md-button" href="/?focus=tiled_width">Try it in the designer</a></p>
+<h3 id="tiled_height">Unit cell length<a class="headerlink" href="#tiled_height" title="Permanent link">&para;</a></h3>
+<p><code>tiled_height</code> · mm · default 3</p>
+<p>Length of each unit cell along the flow direction.</p>
+<p><em>Used when Channel pattern is <code>tiled</code>.</em></p>
+<p><a class="md-button" href="/?focus=tiled_height">Try it in the designer</a></p>
+<h3 id="tiled_overlap">Unit cell overlap<a class="headerlink" href="#tiled_overlap" title="Permanent link">&para;</a></h3>
+<p><code>tiled_overlap</code> · mm · default 0.5</p>
+<p>How much neighbouring unit cells overlap. Keep it below the unit cell length.</p>
+<p><em>Used when Channel pattern is <code>tiled</code>.</em></p>
+<p><a class="md-button" href="/?focus=tiled_overlap">Try it in the designer</a></p>
+<h3 id="manifold_max_width">Manifold max width<a class="headerlink" href="#manifold_max_width" title="Permanent link">&para;</a></h3>
+<p><code>manifold_max_width</code> · mm · default 15</p>
+<p>Widest point of the tapered inlet and outlet manifold, at the corner furthest from the port. A wider manifold lowers inlet velocity and evens out the flow.</p>
+<p><a class="md-button" href="/?focus=manifold_max_width">Try it in the designer</a></p>
+<h3 id="manifold_min_width">Manifold min width<a class="headerlink" href="#manifold_min_width" title="Permanent link">&para;</a></h3>
+<p><code>manifold_min_width</code> · mm · default 10</p>
+<p>Narrowest point of the tapered manifold, at the far end of the electrode edge. The taper from max to min width spreads the flow evenly across the electrode.</p>
+<p><a class="md-button" href="/?focus=manifold_min_width">Try it in the designer</a></p>
+<h3 id="distribution_length">Distribution length<a class="headerlink" href="#distribution_length" title="Permanent link">&para;</a></h3>
+<p><code>distribution_length</code> · mm · default 0</p>
+<p>Extra length added to the inlet and outlet fingers beyond the electrode edge, reaching into the manifold zone for better spreading. 0 turns it off.</p>
+<p><a class="md-button" href="/?focus=distribution_length">Try it in the designer</a></p>
+<h3 id="trunk_geometry">Manifold trunk<a class="headerlink" href="#trunk_geometry" title="Permanent link">&para;</a></h3>
+<p><code>trunk_geometry</code> · default <code>trapezoidal</code></p>
+<p>Shape of the trunk that carries fluid from the port to the fingers. Trapezoidal is the classic tapered manifold. Serpentine is a snaking channel of fixed width that adds hydraulic path length, which reduces shunt currents between cells.</p>
+<p>Options: <code>trapezoidal</code> (Trapezoidal (tapered)), <code>serpentine</code> (Serpentine).</p>
+<p><a class="md-button" href="/?focus=trunk_geometry">Try it in the designer</a></p>
+<h3 id="serpentine_trunk_channel_width">Serpentine channel width<a class="headerlink" href="#serpentine_trunk_channel_width" title="Permanent link">&para;</a></h3>
+<p><code>serpentine_trunk_channel_width</code> · mm · default 3</p>
+<p>Width of the serpentine trunk channel. The turn radius is computed so the channel fits inside the manifold.</p>
+<p><em>Used when Manifold trunk is <code>serpentine</code>.</em></p>
+<p><a class="md-button" href="/?focus=serpentine_trunk_channel_width">Try it in the designer</a></p>
+<h3 id="serpentine_trunk_total_length">Serpentine path length<a class="headerlink" href="#serpentine_trunk_total_length" title="Permanent link">&para;</a></h3>
+<p><code>serpentine_trunk_total_length</code> · mm · default 300</p>
+<p>Target length of the serpentine centreline. The number of passes is computed from it; the actual length differs slightly because of the turns.</p>
+<p><em>Used when Manifold trunk is <code>serpentine</code>.</em></p>
+<p><a class="md-button" href="/?focus=serpentine_trunk_total_length">Try it in the designer</a></p>
+<h3 id="distribution_growth_rate">Channel growth rate<a class="headerlink" href="#distribution_growth_rate" title="Permanent link">&para;</a></h3>
+<p><code>distribution_growth_rate</code> · default 0.05</p>
+<p>How quickly the gaps between channels widen from the inlet side to the outlet side. Higher values taper more aggressively. Typical range 0.02 to 0.15.</p>
+<p><a class="md-button" href="/?focus=distribution_growth_rate">Try it in the designer</a></p>
+<h3 id="rib_thickness">Rib thickness<a class="headerlink" href="#rib_thickness" title="Permanent link">&para;</a></h3>
+<p><code>rib_thickness</code> · mm · default 1</p>
+<p>Width of the solid ribs between neighbouring channels. Thinner ribs open more channel area but support the electrode less and are harder to cut.</p>
+<p><a class="md-button" href="/?focus=rib_thickness">Try it in the designer</a></p>
+<h3 id="distribution_pattern">Channel spacing<a class="headerlink" href="#distribution_pattern" title="Permanent link">&para;</a></h3>
+<p><code>distribution_pattern</code> · default <code>exp</code></p>
+<p>How channel gaps are spaced from inlet to outlet. Exponential gives the smoothest pressure gradient, arithmetic is linear, power sits between the two.</p>
+<p>Options: <code>exp</code> (Exponential), <code>arith</code> (Arithmetic), <code>power</code> (Power).</p>
+<p><a class="md-button" href="/?focus=distribution_pattern">Try it in the designer</a></p>
+<h3 id="manifold_wall_thickness">Channel floor<a class="headerlink" href="#manifold_wall_thickness" title="Permanent link">&para;</a></h3>
+<p><code>manifold_wall_thickness</code> · mm · default 0</p>
+<p>Material left under the channels. 0 cuts the channels through the whole frame, so the part can be sheet cut. Above 0 the channels become pockets, which needs a 3D printer or CNC.</p>
+<p><a class="md-button" href="/?focus=manifold_wall_thickness">Try it in the designer</a></p>
+<h2 id="middle-stream">Middle stream<a class="headerlink" href="#middle-stream" title="Permanent link">&para;</a></h2>
+<p>Manifold settings for the middle chamber, fed from the side ports.</p>
+<p><em>Shown in FCDI 3-stream or FCDI 4-stream cells.</em></p>
+<h3 id="middle_manifold_max_width">Manifold max width<a class="headerlink" href="#middle_manifold_max_width" title="Permanent link">&para;</a></h3>
+<p><code>middle_manifold_max_width</code> · mm · designer default 8 (inherits the electrode stream's value when omitted)</p>
+<p>Widest point of the middle stream's tapered manifold. It must stay clear of the side ports; 6 to 10 mm usually works.</p>
+<p><a class="md-button" href="/?focus=middle_manifold_max_width">Try it in the designer</a></p>
+<h3 id="middle_manifold_min_width">Manifold min width<a class="headerlink" href="#middle_manifold_min_width" title="Permanent link">&para;</a></h3>
+<p><code>middle_manifold_min_width</code> · mm · designer default 5 (inherits the electrode stream's value when omitted)</p>
+<p>Narrowest point of the middle stream's tapered manifold. 3 to 6 mm usually works.</p>
+<p><a class="md-button" href="/?focus=middle_manifold_min_width">Try it in the designer</a></p>
+<h3 id="middle_distribution_length">Distribution length<a class="headerlink" href="#middle_distribution_length" title="Permanent link">&para;</a></h3>
+<p><code>middle_distribution_length</code> · mm · designer default 0 (inherits the electrode stream's value when omitted)</p>
+<p>Extra finger length reaching into the side manifold zone. 0 turns it off.</p>
+<p><a class="md-button" href="/?focus=middle_distribution_length">Try it in the designer</a></p>
+<h3 id="middle_trunk_geometry">Manifold trunk<a class="headerlink" href="#middle_trunk_geometry" title="Permanent link">&para;</a></h3>
+<p><code>middle_trunk_geometry</code> · designer default <code>trapezoidal</code> (inherits the electrode stream's value when omitted)</p>
+<p>Shape of the trunk joining the side ports to the fingers. Only the tapered trapezoidal trunk is available for middle chambers.</p>
+<p>Options: <code>trapezoidal</code> (Trapezoidal (tapered)).</p>
+<p><a class="md-button" href="/?focus=middle_trunk_geometry">Try it in the designer</a></p>
+<h3 id="middle_distribution_growth_rate">Channel growth rate<a class="headerlink" href="#middle_distribution_growth_rate" title="Permanent link">&para;</a></h3>
+<p><code>middle_distribution_growth_rate</code> · designer default 0.05 (inherits the electrode stream's value when omitted)</p>
+<p>How quickly the middle stream's channel gaps widen from inlet to outlet.</p>
+<p><a class="md-button" href="/?focus=middle_distribution_growth_rate">Try it in the designer</a></p>
+<h3 id="middle_rib_thickness">Rib thickness<a class="headerlink" href="#middle_rib_thickness" title="Permanent link">&para;</a></h3>
+<p><code>middle_rib_thickness</code> · mm · designer default 1 (inherits the electrode stream's value when omitted)</p>
+<p>Width of the ribs between the middle stream's channels.</p>
+<p><a class="md-button" href="/?focus=middle_rib_thickness">Try it in the designer</a></p>
+<h3 id="middle_distribution_pattern">Channel spacing<a class="headerlink" href="#middle_distribution_pattern" title="Permanent link">&para;</a></h3>
+<p><code>middle_distribution_pattern</code> · designer default <code>exp</code> (inherits the electrode stream's value when omitted)</p>
+<p>How the middle stream's channel gaps are spaced from inlet to outlet.</p>
+<p>Options: <code>exp</code> (Exponential), <code>arith</code> (Arithmetic), <code>power</code> (Power).</p>
+<p><a class="md-button" href="/?focus=middle_distribution_pattern">Try it in the designer</a></p>
+<h2 id="diluate-stream">Diluate stream<a class="headerlink" href="#diluate-stream" title="Permanent link">&para;</a></h2>
+<p>Manifold settings for the diluate chamber in 4-stream cells.</p>
+<p><em>Shown in FCDI 4-stream cells.</em></p>
+<h3 id="mirror_concentrate_settings">Same as concentrate stream<a class="headerlink" href="#mirror_concentrate_settings" title="Permanent link">&para;</a></h3>
+<p><code>mirror_concentrate_settings</code> · designer default on (inherits the electrode stream's value when omitted) · designer setting, not written to the geometry</p>
+<p>Use the concentrate stream's manifold settings for the diluate stream. Turn off to set them separately.</p>
+<h3 id="diluate_manifold_max_width">Manifold max width<a class="headerlink" href="#diluate_manifold_max_width" title="Permanent link">&para;</a></h3>
+<p><code>diluate_manifold_max_width</code> · mm · designer default 8 (inherits the electrode stream's value when omitted)</p>
+<p>Widest point of the diluate stream's tapered manifold. 6 to 10 mm usually works.</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_manifold_max_width">Try it in the designer</a></p>
+<h3 id="diluate_manifold_min_width">Manifold min width<a class="headerlink" href="#diluate_manifold_min_width" title="Permanent link">&para;</a></h3>
+<p><code>diluate_manifold_min_width</code> · mm · designer default 5 (inherits the electrode stream's value when omitted)</p>
+<p>Narrowest point of the diluate stream's tapered manifold. 3 to 6 mm usually works.</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_manifold_min_width">Try it in the designer</a></p>
+<h3 id="diluate_distribution_length">Distribution length<a class="headerlink" href="#diluate_distribution_length" title="Permanent link">&para;</a></h3>
+<p><code>diluate_distribution_length</code> · mm · designer default 0 (inherits the electrode stream's value when omitted)</p>
+<p>Extra finger length reaching into the manifold zone. 0 turns it off.</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_distribution_length">Try it in the designer</a></p>
+<h3 id="diluate_trunk_geometry">Manifold trunk<a class="headerlink" href="#diluate_trunk_geometry" title="Permanent link">&para;</a></h3>
+<p><code>diluate_trunk_geometry</code> · designer default <code>trapezoidal</code> (inherits the electrode stream's value when omitted)</p>
+<p>Shape of the trunk joining the side ports to the fingers.</p>
+<p>Options: <code>trapezoidal</code> (Trapezoidal (tapered)).</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_trunk_geometry">Try it in the designer</a></p>
+<h3 id="diluate_distribution_growth_rate">Channel growth rate<a class="headerlink" href="#diluate_distribution_growth_rate" title="Permanent link">&para;</a></h3>
+<p><code>diluate_distribution_growth_rate</code> · designer default 0.05 (inherits the electrode stream's value when omitted)</p>
+<p>How quickly the diluate stream's channel gaps widen from inlet to outlet.</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_distribution_growth_rate">Try it in the designer</a></p>
+<h3 id="diluate_rib_thickness">Rib thickness<a class="headerlink" href="#diluate_rib_thickness" title="Permanent link">&para;</a></h3>
+<p><code>diluate_rib_thickness</code> · mm · designer default 1 (inherits the electrode stream's value when omitted)</p>
+<p>Width of the ribs between the diluate stream's channels.</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_rib_thickness">Try it in the designer</a></p>
+<h3 id="diluate_distribution_pattern">Channel spacing<a class="headerlink" href="#diluate_distribution_pattern" title="Permanent link">&para;</a></h3>
+<p><code>diluate_distribution_pattern</code> · designer default <code>exp</code> (inherits the electrode stream's value when omitted)</p>
+<p>How the diluate stream's channel gaps are spaced from inlet to outlet.</p>
+<p>Options: <code>exp</code> (Exponential), <code>arith</code> (Arithmetic), <code>power</code> (Power).</p>
+<p><em>Used when Same as concentrate stream is off.</em></p>
+<p><a class="md-button" href="/?focus=diluate_distribution_pattern">Try it in the designer</a></p>
+<h2 id="ports-hose-barbs">Ports &amp; hose barbs<a class="headerlink" href="#ports-hose-barbs" title="Permanent link">&para;</a></h2>
+<p>Where the fluid ports sit and whether the end plate gets barbed fittings.</p>
+<h3 id="port_inset_ratio">Port inset<a class="headerlink" href="#port_inset_ratio" title="Permanent link">&para;</a></h3>
+<p><code>port_inset_ratio</code> · default 0.125</p>
+<p>Distance from the plate corner to each port centre, as a fraction of the plate size. 0.125 puts the ports 12.5% in from each corner.</p>
+<p><a class="md-button" href="/?focus=port_inset_ratio">Try it in the designer</a></p>
+<h3 id="use_hose_barbs">Integrated hose barbs<a class="headerlink" href="#use_hose_barbs" title="Permanent link">&para;</a></h3>
+<p><code>use_hose_barbs</code> · default off</p>
+<p>Replace the two top ports of the end plate with barbed fittings that are part of the plate. The two bottom ports become solid plugs. Needs a 3D-printed or machined end plate.</p>
+<p><a class="md-button" href="/?focus=use_hose_barbs">Try it in the designer</a></p>
+<h3 id="barb_total_height">Barb height<a class="headerlink" href="#barb_total_height" title="Permanent link">&para;</a></h3>
+<p><code>barb_total_height</code> · mm · default 20</p>
+<p>Height of the barb from the end plate surface to its tip. Tall enough to seat the hose fully.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_total_height">Try it in the designer</a></p>
+<h3 id="barb_inner_radius">Barb bore radius<a class="headerlink" href="#barb_inner_radius" title="Permanent link">&para;</a></h3>
+<p><code>barb_inner_radius</code> · mm · default 3</p>
+<p>Radius of the bore through the barb.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_inner_radius">Try it in the designer</a></p>
+<h3 id="barb_stem_radius">Barb stem radius<a class="headerlink" href="#barb_stem_radius" title="Permanent link">&para;</a></h3>
+<p><code>barb_stem_radius</code> · mm · default 4.5</p>
+<p>Radius of the stem the hose slides over. Slightly larger than the tubing's inner radius for an interference fit.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_stem_radius">Try it in the designer</a></p>
+<h3 id="barb_outer_radius">Barb ridge radius<a class="headerlink" href="#barb_outer_radius" title="Permanent link">&para;</a></h3>
+<p><code>barb_outer_radius</code> · mm · default 6</p>
+<p>Radius of the ridges that grip the tubing. At least 1 to 2 mm larger than the stem.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_outer_radius">Try it in the designer</a></p>
+<h3 id="barb_count">Barb ridges<a class="headerlink" href="#barb_count" title="Permanent link">&para;</a></h3>
+<p><code>barb_count</code> · default 3</p>
+<p>Number of gripping ridges along the barb. More ridges hold better but need more force to push the hose on.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_count">Try it in the designer</a></p>
+<h3 id="barb_base_fillet">Barb base fillet<a class="headerlink" href="#barb_base_fillet" title="Permanent link">&para;</a></h3>
+<p><code>barb_base_fillet</code> · mm · default 3</p>
+<p>Fillet radius where the barb meets the end plate. Reduces stress at the base.</p>
+<p><em>Used when Integrated hose barbs is on.</em></p>
+<p><a class="md-button" href="/?focus=barb_base_fillet">Try it in the designer</a></p>
+<h2 id="end-plates-outline">End plates &amp; outline<a class="headerlink" href="#end-plates-outline" title="Permanent link">&para;</a></h2>
+<p>Clamping plates and the rounded plate outline.</p>
+<h3 id="endplate_z">End plate thickness<a class="headerlink" href="#endplate_z" title="Permanent link">&para;</a></h3>
+<p><code>endplate_z</code> · mm · default 12</p>
+<p>Thickness of the rigid end plates. Thicker plates bow less under clamping load. Typical: 10 to 20 mm aluminium, 15 to 25 mm acrylic.</p>
+<p><a class="md-button" href="/?focus=endplate_z">Try it in the designer</a></p>
+<h3 id="endplate_x_offset">End plate border X<a class="headerlink" href="#endplate_x_offset" title="Permanent link">&para;</a></h3>
+<p><code>endplate_x_offset</code> · mm · default 20</p>
+<p>How much wider the end plate is than the flow frame in X, in total (not per side).</p>
+<p><a class="md-button" href="/?focus=endplate_x_offset">Try it in the designer</a></p>
+<h3 id="endplate_y_offset">End plate border Y<a class="headerlink" href="#endplate_y_offset" title="Permanent link">&para;</a></h3>
+<p><code>endplate_y_offset</code> · mm · default 20</p>
+<p>How much taller the end plate is than the flow frame in Y, in total (not per side).</p>
+<p><a class="md-button" href="/?focus=endplate_y_offset">Try it in the designer</a></p>
+<h3 id="fillet_ratio">Corner rounding<a class="headerlink" href="#fillet_ratio" title="Permanent link">&para;</a></h3>
+<p><code>fillet_ratio</code> · default 0.04</p>
+<p>Corner radius as a fraction of the shorter plate side. 0.04 on a 200 mm plate gives an 8 mm radius.</p>
+<p><a class="md-button" href="/?focus=fillet_ratio">Try it in the designer</a></p>
+<h2 id="current-collectors-grommets">Current collectors &amp; grommets<a class="headerlink" href="#current-collectors-grommets" title="Permanent link">&para;</a></h2>
+<p>Collector size, the terminal tab, and the grommets that seal the ports through each collector.</p>
+<h3 id="current_collector_x_offset">Collector overhang X<a class="headerlink" href="#current_collector_x_offset" title="Permanent link">&para;</a></h3>
+<p><code>current_collector_x_offset</code> · mm · default 0</p>
+<p>Size difference between the current collector and the flow frame in X.</p>
+<p><a class="md-button" href="/?focus=current_collector_x_offset">Try it in the designer</a></p>
+<h3 id="current_collector_y_offset">Collector overhang Y<a class="headerlink" href="#current_collector_y_offset" title="Permanent link">&para;</a></h3>
+<p><code>current_collector_y_offset</code> · mm · default 0</p>
+<p>Size difference between the current collector and the flow frame in Y.</p>
+<p><a class="md-button" href="/?focus=current_collector_y_offset">Try it in the designer</a></p>
+<h3 id="current_collector_tab_length">Tab length<a class="headerlink" href="#current_collector_tab_length" title="Permanent link">&para;</a></h3>
+<p><code>current_collector_tab_length</code> · mm · default 50</p>
+<p>How far the terminal tab sticks out past the plate edge for the electrical connection.</p>
+<p><a class="md-button" href="/?focus=current_collector_tab_length">Try it in the designer</a></p>
+<h3 id="current_collector_tab_width">Tab width<a class="headerlink" href="#current_collector_tab_width" title="Permanent link">&para;</a></h3>
+<p><code>current_collector_tab_width</code> · mm · default 30</p>
+<p>Width of the terminal tab. Wide enough to carry your current without heating.</p>
+<p><a class="md-button" href="/?focus=current_collector_tab_width">Try it in the designer</a></p>
+<h3 id="current_collector_tab_hole_radius">Tab hole radius<a class="headerlink" href="#current_collector_tab_hole_radius" title="Permanent link">&para;</a></h3>
+<p><code>current_collector_tab_hole_radius</code> · mm · default 4.15</p>
+<p>Radius of the hole in the tab for a terminal bolt or lug, for example 4.15 mm for an M8 lug.</p>
+<p><a class="md-button" href="/?focus=current_collector_tab_hole_radius">Try it in the designer</a></p>
+<h3 id="grommet_outer_diameter">Grommet bore<a class="headerlink" href="#grommet_outer_diameter" title="Permanent link">&para;</a></h3>
+<p><code>grommet_outer_diameter</code> · mm · default 18</p>
+<p>Diameter of the hole in each current collector that holds a grommet. The grommet seals the port so electrolyte never touches the collector's edge.</p>
+<p><a class="md-button" href="/?focus=grommet_outer_diameter">Try it in the designer</a></p>
+<h3 id="grommet_fit_tolerance">Grommet clearance<a class="headerlink" href="#grommet_fit_tolerance" title="Permanent link">&para;</a></h3>
+<p><code>grommet_fit_tolerance</code> · mm · default 0.25</p>
+<p>How much smaller the grommet is than its bore, so it presses in without force.</p>
+<p><a class="md-button" href="/?focus=grommet_fit_tolerance">Try it in the designer</a></p>
+<h2 id="gaskets">Gaskets<a class="headerlink" href="#gaskets" title="Permanent link">&para;</a></h2>
+<p>Gasket outline relative to the flow frame.</p>
+<h3 id="gasket_x_offset">Gasket overhang X<a class="headerlink" href="#gasket_x_offset" title="Permanent link">&para;</a></h3>
+<p><code>gasket_x_offset</code> · mm · default 0</p>
+<p>Size difference between the gasket and the flow frame in X. Usually 0.</p>
+<p><a class="md-button" href="/?focus=gasket_x_offset">Try it in the designer</a></p>
+<h3 id="gasket_y_offset">Gasket overhang Y<a class="headerlink" href="#gasket_y_offset" title="Permanent link">&para;</a></h3>
+<p><code>gasket_y_offset</code> · mm · default 0</p>
+<p>Size difference between the gasket and the flow frame in Y. Usually 0.</p>
+<p><a class="md-button" href="/?focus=gasket_y_offset">Try it in the designer</a></p>
+<h2 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h2>
+<p>These belong to finger patterns that are no longer offered. They are still accepted so older build files load.</p>
+<p><code>serpentine_amplitude</code>, <code>serpentine_bends</code>, <code>branching_factor</code>, <code>max_depth</code>, <code>min_final_gap</code>, <code>width_rule</code>, <code>branch_angle</code>, <code>branch_position_ratio</code>, <code>root_mode</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "toc.integrate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

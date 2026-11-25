@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Parametric Flow Battery Generator">
+        <meta name="description" content="Parametric flow battery and flow electrochemical cell generator">
       
       
         <meta name="author" content="Stygian Energy">
       
       
       
-        <link rel="prev" href="../build/">
+        <link rel="prev" href="../scripting/">
       
       
       
@@ -25,7 +25,7 @@
     
     
       
-        <title>Contributor Guide - Build a Batt</title>
+        <title>Contributor guide - Build a Batt</title>
       
     
     
@@ -52,8 +52,6 @@
     
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
-    
-      <link rel="stylesheet" href="../stylesheets/build_guide.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -114,7 +112,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Contributor Guide
+              Contributor guide
             
           </span>
         </div>
@@ -238,7 +236,45 @@
   
     
   
-  Usage Guide
+  Using the designer
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../parameters/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Parameter reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../recipes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Design recipes
 
       </a>
     </li>
@@ -257,7 +293,26 @@
   
     
   
-  Build Guide
+  Fabrication & assembly
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../scripting/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Scripting & CLI
 
       </a>
     </li>
@@ -278,7 +333,26 @@
   
     
   
-  Contributor Guide
+  Contributor guide
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Open the designer
 
       </a>
     </li>
@@ -361,7 +435,61 @@
   <span class="md-ellipsis">
     
   
-    Usage Guide
+    Using the designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design recipes
   
 
     
@@ -388,7 +516,34 @@
   <span class="md-ellipsis">
     
   
-    Build Guide
+    Fabrication & assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripting & CLI
   
 
     
@@ -424,7 +579,7 @@
   <span class="md-ellipsis">
     
   
-    Contributor Guide
+    Contributor guide
   
 
     
@@ -442,7 +597,7 @@
   <span class="md-ellipsis">
     
   
-    Contributor Guide
+    Contributor guide
   
 
     
@@ -497,6 +652,33 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open the designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -514,33 +696,51 @@
 
 
 
-<h1 id="contributor-guide">Contributor Guide</h1>
+<h1 id="contributor-guide">Contributor Guide<a class="headerlink" href="#contributor-guide" title="Permanent link">&para;</a></h1>
 <p>We welcome contributions to extend the platform's capabilities! The architecture is split between a <code>Three.js</code> frontend and a <code>Build123d</code> + <code>FastAPI</code> backend.</p>
-<h2 id="extending-the-backend-geometry-parameters">Extending the Backend (Geometry &amp; Parameters)</h2>
+<p>The geometry engine is the installable <code>buildabatt</code> package (<code>pip install -e ".[web,dev]"</code>). The webapp in <code>app/</code> is a thin FastAPI layer over <code>buildabatt.pipeline</code>, so the webapp, the <code>buildabatt</code> CLI and the Python API all produce identical output. Run the tests with <code>pytest</code>.</p>
+<h2 id="extending-the-backend-geometry-parameters">Extending the Backend (Geometry &amp; Parameters)<a class="headerlink" href="#extending-the-backend-geometry-parameters" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Adding Parameters</strong>: </li>
-<li>Define the new parameter in the <code>CellParameters</code> Pydantic model located in <code>app/main.py</code>.</li>
-<li>Add the new parameter as an argument to <code>FlowCellGenerator.__init__</code> in <code>app/generator.py</code>, and save it to the instance (e.g. <code>self.new_param = new_param</code>).</li>
+<li>Define the new parameter in the <code>CellParameters</code> Pydantic model located in <code>buildabatt/parameters.py</code>.</li>
+<li>Add the new parameter as an argument to <code>FlowCellGenerator.__init__</code> in <code>buildabatt/generator.py</code>, and save it to the instance (e.g. <code>self.new_param = new_param</code>).</li>
 <li><strong>Modifying Geometry</strong>:</li>
-<li>Locate the relevant <code>generate_*</code> method in <code>app/generator.py</code> (e.g., <code>generate_flow_frame()</code>). </li>
+<li>Locate the relevant <code>generate_*</code> method in <code>buildabatt/generator.py</code> (e.g., <code>generate_flow_frame()</code>). </li>
 <li>Use <code>build123d</code> primitives and operations. Ensure any new features scale dynamically based on the inputted parameters.</li>
 <li><strong>Adding Manifold Patterns</strong>:</li>
-<li>Subclass <code>ManifoldPattern</code> inside <code>app/manifold_patterns.py</code>.</li>
+<li>Subclass <code>ManifoldPattern</code> inside <code>buildabatt/manifold_patterns.py</code>.</li>
 <li>Implement the <code>get_fingers_layout</code> method returning a list of primitive shape dictionaries (rectangles, circles, polygons) for the flow distribution pattern.</li>
 <li>Register the class in the <code>PATTERNS</code> dictionary at the bottom of the file.</li>
 <li><strong>Adding Trunk Geometries</strong>:</li>
-<li>Subclass <code>TrunkGeometry</code> inside <code>app/manifold_patterns.py</code>.</li>
+<li>Subclass <code>TrunkGeometry</code> inside <code>buildabatt/manifold_patterns.py</code>.</li>
 <li>Implement the <code>get_layout</code> method returning a list of primitive shape dictionaries for the main inlet/outlet trunks.</li>
 <li>Register the class in the <code>TRUNK_GEOMETRIES</code> dictionary at the bottom of the file.</li>
+<li><strong>Adding Generation Warnings</strong>:</li>
+<li>
+<p>For anything that still generates but is probably not what the user intended (a fallback, an ignored setting, and later physics or manufacturability checks such as excessive pressure drop or ribs thinner than the laser kerf), call <code>emit_warning</code> from <code>buildabatt/diagnostics.py</code> anywhere in the code:
+     ```python
+     from buildabatt.diagnostics import emit_warning</p>
+<p>emit_warning(
+     "rib_below_kerf",                       # stable snake_case code; never rename once released
+     f"Ribs ({self.rib_thickness} mm) are thinner than the cutter kerf.",
+     category="manufacturability",           # e.g. geometry | parameters | physics | manufacturability
+     severity="warning",                     # "info" does not fail --strict runs
+     rib_thickness=self.rib_thickness,       # extra kwargs become the warning's parameters
+ )
+ <code>``
+   - The step name is filled in automatically from the enclosing</code>@geometry_step<code>. Duplicates within a run are collapsed, and warnings automatically reach the CLI output, the API responses and</code>generation_report.json<code>.
+   - Raise</code>GeometryStepError<code>(or let a</code>@geometry_step<code>method raise) only when generation cannot continue.
+   - Add the new code to the warnings table in</code>docs/scripting.md<code>and a case to</code>tests/test_library.py`.</p>
+</li>
 </ol>
-<h2 id="extending-the-frontend-ui-visualization">Extending the Frontend (UI &amp; Visualization)</h2>
+<h2 id="extending-the-frontend-ui-visualization">Extending the Frontend (UI &amp; Visualization)<a class="headerlink" href="#extending-the-frontend-ui-visualization" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Adding UI Controls</strong>:</li>
 <li>Navigate to <code>app/static/index.html</code>.</li>
 <li>Add the corresponding input fields in the HTML <code>&lt;form id="param-form"&gt;</code>. Use <code>step</code>, <code>min</code>, and <code>max</code> constraints where appropriate.</li>
 <li>Add an <code>.info-badge</code> tooltip for UX clarity.</li>
 <li><strong>Updating the 2D Wireframe</strong>:</li>
-<li>To render new parameters on the 2D SVG digital twin, update <code>app/generator.py</code>'s <code>get_wireframe_layout</code> method to expose the required data.</li>
+<li>To render new parameters on the 2D SVG digital twin, update <code>buildabatt/generator.py</code>'s <code>get_wireframe_layout</code> method to expose the required data.</li>
 <li>Update the client-side rendering loop in <code>updateWireframe()</code> within <code>index.html</code> to consume and draw the new elements.</li>
 <li><strong>Preset Management</strong>:</li>
 <li>If adding a parameter, ensure it is added to the <code>presets</code> object within the <code>applyPreset()</code> JavaScript function.</li>
@@ -600,14 +800,6 @@
     
     
       <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-      
-        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-      
-        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-      
-        <script src="../javascripts/build_guide_v2.js"></script>
       
     
   </body>

@@ -2,6 +2,19 @@
 
 This platform is designed to make flow battery prototyping faster, more accessible, and adaptable to whatever materials and manufacturing capabilities you have on hand.
 
+Build a Batt turns one set of dimensions into a complete flow cell stack (end plates, current collectors, gaskets, flow frames and membranes) ready to cut, print and simulate. It covers redox flow batteries and multi-stream flow electrochemical reactors such as flow capacitive deionization.
+
+[Open the designer](/){ .md-button .md-button--primary }
+[How the designer works](usage.md){ .md-button }
+
+**Where to go next**
+
+- [Using the designer](usage.md): the Design, Generate and Build stages, and sharing designs.
+- [Parameter reference](parameters.md): every field, what it controls, and a link to try it.
+- [Design recipes](recipes.md): which fields to change for common goals, and the trade-offs.
+- [Fabrication & assembly](build.md): materials, stacking order and assembly tips.
+- [Scripting & CLI](scripting.md): the same parameters from Python or the command line.
+
 ## Philosophy & Vision
 
 Build a Batt is a project to help people build flow batteries that actually serve them. That means building batteries with practical power output and performance at the forefront, to deliver the promise of distributed, easily manufacturable, and practically performant batteries that anyone can make in their own back yard.  

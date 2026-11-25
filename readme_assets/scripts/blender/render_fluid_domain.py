@@ -143,7 +143,7 @@ arrow([to_world(i0, i0, 0, W, H, 0.6), to_world(i0, i0, 0, W, H, 0.06)], "#33373
       radius=0.016, head_len=0.1, head_r=0.045)
 arrow([to_world(i1, i1, 0, W, H, 0.06), to_world(i1, i1, 0, W, H, 0.6)], "#33373d",
       radius=0.016, head_len=0.1, head_r=0.045)
-lift = 4 * P["plate_z_flow"] * S + 0.003
+lift = 4 * P["electrode_gap"] * S + 0.003
 to_w = lambda pts: [to_world(px, py, 0, W, H, lift) for px, py in pts]
 line = dict(radius=0.0035, head_len=0.06, head_r=0.02, emissive=True)
 # Serpentine trunks: one streamline each, with heads along the passes.

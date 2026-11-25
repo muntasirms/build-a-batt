@@ -20,7 +20,7 @@ class FlowCellGenerator:
         self,
         plate_x: float = 200.0,
         plate_y: float = 200.0,
-        plate_z_flow: float = 1.0, 
+        electrode_gap: float = 1.0, 
         electrode_x: float = 130.0,
         electrode_y: float = 130.0,
         manifold_wall_thickness: float = 0.0,
@@ -79,7 +79,7 @@ class FlowCellGenerator:
         barb_base_fillet: float = 3.0,
         num_cells: int = 1,
         cell_architecture: str = "battery",
-        middle_frame_thickness: float = 1.0,
+        middle_gap: float = 1.0,
         middle_chamber_pairs: int = 1,
 
         # Middle (Stream 3 / Concentrate) Manifold Settings
@@ -102,6 +102,11 @@ class FlowCellGenerator:
 
         **kwargs
     ):
+        # Former names (see buildabatt.parameters.RENAMED_KEYS), for direct API callers.
+        if "plate_z_flow" in kwargs:
+            electrode_gap = kwargs.pop("plate_z_flow")
+        if "middle_frame_thickness" in kwargs:
+            middle_gap = kwargs.pop("middle_frame_thickness")
         self.num_cells = num_cells
         if cell_architecture not in CELL_ARCHITECTURES:
             emit_warning(
@@ -112,15 +117,15 @@ class FlowCellGenerator:
                 cell_architecture=cell_architecture,
             )
         self.cell_architecture = cell_architecture
-        self.middle_frame_thickness = middle_frame_thickness
+        self.middle_gap = middle_gap
         self.middle_chamber_pairs = middle_chamber_pairs
         self.plate_x = plate_x
         self.plate_y = plate_y
-        self.plate_z_flow = plate_z_flow
+        self.electrode_gap = electrode_gap
         self.electrode_x = electrode_x
         self.electrode_y = electrode_y
         self.manifold_wall_thickness = manifold_wall_thickness
-        self.manifold_channel_depth = plate_z_flow - (manifold_wall_thickness * 2)
+        self.manifold_channel_depth = electrode_gap - (manifold_wall_thickness * 2)
         self.manifold_max_width = manifold_max_width
         self.manifold_min_width = manifold_min_width
         self.dist_len = distribution_length
@@ -662,7 +667,7 @@ class FlowCellGenerator:
                 wf_data["trunks_diluate"] = dil_trunks
         return wf_data
 
-    @geometry_step("Generate Flow Frame", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_wall_thickness", "manifold_channel_depth", "fillet_ratio", "bolt_dia", "port_dia"])
+    @geometry_step("Generate Flow Frame", variables=["plate_x", "plate_y", "electrode_gap", "electrode_x", "electrode_y", "manifold_wall_thickness", "manifold_channel_depth", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_flow_frame(self) -> Part:
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as base_rect:
@@ -678,19 +683,19 @@ class FlowCellGenerator:
 
         with BuildPart() as part:
             if self.manifold_wall_thickness > 0:
-                extrude(base_rect.sketch, amount=self.plate_z_flow - self.manifold_wall_thickness)
+                extrude(base_rect.sketch, amount=self.electrode_gap - self.manifold_wall_thickness)
                 extrude(channel_sketch, amount=self.manifold_channel_depth, mode=Mode.SUBTRACT)
                 extrude(base_rect.sketch, amount=-self.manifold_wall_thickness)
             else:
-                extrude(base_rect.sketch, amount=self.plate_z_flow)
-                extrude(channel_sketch, amount=self.plate_z_flow, mode=Mode.SUBTRACT)
+                extrude(base_rect.sketch, amount=self.electrode_gap)
+                extrude(channel_sketch, amount=self.electrode_gap, mode=Mode.SUBTRACT)
             with Locations((0,0,0)):
-                extrude(through_holes.sketch, amount=self.plate_z_flow, both=True, mode=Mode.SUBTRACT)
+                extrude(through_holes.sketch, amount=self.electrode_gap, both=True, mode=Mode.SUBTRACT)
         return part.part
 
-    @geometry_step("Generate Middle Flow Frame", variables=["plate_x", "plate_y", "middle_frame_thickness", "electrode_x", "electrode_y", "fillet_ratio", "bolt_dia", "port_dia"])
+    @geometry_step("Generate Middle Flow Frame", variables=["plate_x", "plate_y", "middle_gap", "electrode_x", "electrode_y", "fillet_ratio", "bolt_dia", "port_dia"])
     def generate_middle_flow_frame(self, chamber_type="middle") -> Part:
-        thickness = self.middle_frame_thickness
+        thickness = self.middle_gap
         plate_fillet = min(self.plate_x, self.plate_y) * self.fillet_ratio
         with BuildSketch() as base_rect:
             Rectangle(self.plate_x, self.plate_y, align=(Align.MIN, Align.MIN))
@@ -716,7 +721,7 @@ class FlowCellGenerator:
                 extrude(through_holes.sketch, amount=thickness, both=True, mode=Mode.SUBTRACT)
         return part.part
 
-    @geometry_step("Generate Flow Field Domain", variables=["plate_x", "plate_y", "plate_z_flow", "electrode_x", "electrode_y", "manifold_channel_depth", "manifold_wall_thickness", "port_dia"])
+    @geometry_step("Generate Flow Field Domain", variables=["plate_x", "plate_y", "electrode_gap", "electrode_x", "electrode_y", "manifold_channel_depth", "manifold_wall_thickness", "port_dia"])
     def generate_flow_field(self) -> Part:
         channel_sketch = self._build_channels_sketch()
         with BuildSketch() as wetted_areas:
@@ -724,10 +729,10 @@ class FlowCellGenerator:
             with Locations((self.plate_x/2, self.plate_y/2)): Rectangle(self.electrode_x, self.electrode_y)
         with BuildPart() as part:
             extrude(channel_sketch, amount=self.manifold_channel_depth)
-            extrude(wetted_areas.sketch.moved(Location((0, 0, -self.manifold_wall_thickness))), amount=self.plate_z_flow)
+            extrude(wetted_areas.sketch.moved(Location((0, 0, -self.manifold_wall_thickness))), amount=self.electrode_gap)
         return part.part
 
-    @geometry_step("Generate Middle Flow Field Domain", variables=["plate_x", "plate_y", "middle_frame_thickness", "electrode_x", "electrode_y", "port_dia"])
+    @geometry_step("Generate Middle Flow Field Domain", variables=["plate_x", "plate_y", "middle_gap", "electrode_x", "electrode_y", "port_dia"])
     def generate_middle_flow_field(self, chamber_type="middle") -> Part:
         channel_sketch = self._build_middle_channels_sketch(chamber_type=chamber_type)
         active_ports = [self.orthogonal_inlet_coords, self.orthogonal_outlet_coords] if chamber_type != "diluate" else self.orthogonal_dummy_coords
@@ -735,8 +740,8 @@ class FlowCellGenerator:
             with Locations(active_ports): Circle(self.port_dia / 2)
             with Locations((self.plate_x / 2, self.plate_y / 2)): Rectangle(self.electrode_x, self.electrode_y)
         with BuildPart() as part:
-            extrude(channel_sketch, amount=self.middle_frame_thickness)
-            extrude(wetted_areas.sketch, amount=self.middle_frame_thickness)
+            extrude(channel_sketch, amount=self.middle_gap)
+            extrude(wetted_areas.sketch, amount=self.middle_gap)
         return part.part
 
     @geometry_step("Generate Bipolar Current Collector 2D Sketch", variables=["plate_x", "plate_y", "fillet_ratio", "bolt_dia", "cc_port_bore_diameter"])
@@ -885,10 +890,10 @@ class FlowCellGenerator:
                 Circle(self.port_dia / 2)
         return sketch.sketch
 
-    @geometry_step("Generate Grommet 3D Part", variables=["thickness", "plate_z_flow"])
+    @geometry_step("Generate Grommet 3D Part", variables=["thickness", "electrode_gap"])
     def generate_grommet_part(self, thickness: float = None) -> Part:
         if thickness is None:
-            thickness = self.plate_z_flow
+            thickness = self.electrode_gap
         profile = self.generate_grommet()
         with BuildPart() as part:
             extrude(profile, amount=thickness)

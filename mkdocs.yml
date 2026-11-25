@@ -1,5 +1,5 @@
 site_name: Build a Batt
-site_description: Parametric Flow Battery Generator
+site_description: Parametric flow battery and flow electrochemical cell generator
 site_author: Stygian Energy
 
 theme:
@@ -27,17 +27,34 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
-  - stylesheets/build_guide.css
 
-extra_javascript:
-  - https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
-  - https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js
-  - https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js
-  - javascripts/build_guide_v2.js
+# The parameter reference and recipes pages are generated from buildabatt/data,
+# the same files the designer reads.
+hooks:
+  - docs/hooks/reference.py
+
+exclude_docs: |
+  hooks/
+
+# Links such as /?focus=electrode_gap deliberately point into the designer,
+# which is served at the site root next to /docs.
+validation:
+  links:
+    absolute_links: ignore
+
+markdown_extensions:
+  - attr_list
+  - admonition
+  - tables
+  - toc:
+      permalink: true
 
 nav:
   - Home: index.md
-  - Usage Guide: usage.md
+  - Using the designer: usage.md
+  - Parameter reference: parameters.md
+  - Design recipes: recipes.md
+  - Fabrication & assembly: build.md
   - Scripting & CLI: scripting.md
-  - Build Guide: build.md
-  - Contributor Guide: contributing.md
+  - Contributor guide: contributing.md
+  - Open the designer: /

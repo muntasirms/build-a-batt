@@ -1,7 +1,7 @@
 {
     "num_cells": 2,
     "cell_architecture": "fcdi_4",
-    "middle_frame_thickness": 1.0,
+    "middle_gap": 1.0,
     "middle_chamber_pairs": 1,
     "middle_manifold_max_width": 8.0,
     "middle_manifold_min_width": 5.0,
@@ -19,7 +19,7 @@
     "diluate_trunk_geometry": "trapezoidal",
     "plate_x": 200.0,
     "plate_y": 200.0,
-    "plate_z_flow": 1.0,
+    "electrode_gap": 1.0,
     "electrode_x": 110.0,
     "electrode_y": 130.0,
     "manifold_wall_thickness": 0.0,

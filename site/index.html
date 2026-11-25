@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Parametric Flow Battery Generator">
+        <meta name="description" content="Parametric flow battery and flow electrochemical cell generator">
       
       
         <meta name="author" content="Stygian Energy">
@@ -52,8 +52,6 @@
     
     
       <link rel="stylesheet" href="stylesheets/extra.css">
-    
-      <link rel="stylesheet" href="stylesheets/build_guide.css">
     
     <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -240,7 +238,45 @@
   
     
   
-  Usage Guide
+  Using the designer
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="parameters/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Parameter reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="recipes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Design recipes
 
       </a>
     </li>
@@ -259,7 +295,26 @@
   
     
   
-  Build Guide
+  Fabrication & assembly
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="scripting/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Scripting & CLI
 
       </a>
     </li>
@@ -278,7 +333,26 @@
   
     
   
-  Contributor Guide
+  Contributor guide
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Open the designer
 
       </a>
     </li>
@@ -419,7 +493,61 @@
   <span class="md-ellipsis">
     
   
-    Usage Guide
+    Using the designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameter reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design recipes
   
 
     
@@ -446,7 +574,34 @@
   <span class="md-ellipsis">
     
   
-    Build Guide
+    Fabrication & assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripting & CLI
   
 
     
@@ -473,7 +628,34 @@
   <span class="md-ellipsis">
     
   
-    Contributor Guide
+    Contributor guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open the designer
   
 
     
@@ -503,9 +685,20 @@
 
 
 
-<h1 id="welcome-to-build-a-batt">Welcome to Build a Batt</h1>
+<h1 id="welcome-to-build-a-batt">Welcome to Build a Batt<a class="headerlink" href="#welcome-to-build-a-batt" title="Permanent link">&para;</a></h1>
 <p>This platform is designed to make flow battery prototyping faster, more accessible, and adaptable to whatever materials and manufacturing capabilities you have on hand.</p>
-<h2 id="philosophy-vision">Philosophy &amp; Vision</h2>
+<p>Build a Batt turns one set of dimensions into a complete flow cell stack (end plates, current collectors, gaskets, flow frames and membranes) ready to cut, print and simulate. It covers redox flow batteries and multi-stream flow electrochemical reactors such as flow capacitive deionization.</p>
+<p><a class="md-button md-button--primary" href="/">Open the designer</a>
+<a class="md-button" href="usage/">How the designer works</a></p>
+<p><strong>Where to go next</strong></p>
+<ul>
+<li><a href="usage/">Using the designer</a>: the Design, Generate and Build stages, and sharing designs.</li>
+<li><a href="parameters/">Parameter reference</a>: every field, what it controls, and a link to try it.</li>
+<li><a href="recipes/">Design recipes</a>: which fields to change for common goals, and the trade-offs.</li>
+<li><a href="build/">Fabrication &amp; assembly</a>: materials, stacking order and assembly tips.</li>
+<li><a href="scripting/">Scripting &amp; CLI</a>: the same parameters from Python or the command line.</li>
+</ul>
+<h2 id="philosophy-vision">Philosophy &amp; Vision<a class="headerlink" href="#philosophy-vision" title="Permanent link">&para;</a></h2>
 <p>Build a Batt is a project to help people build flow batteries that actually serve them. That means building batteries with practical power output and performance at the forefront, to deliver the promise of distributed, easily manufacturable, and practically performant batteries that anyone can make in their own back yard.  </p>
 <p>The core tenets of Build a Batt project are in protyping and building flow cells with practical power output, adaptability to resource and manufacturing constraints, and open source accessibility:</p>
 <ul>
@@ -570,14 +763,6 @@
     
     
       <script src="assets/javascripts/bundle.79ae519e.min.js"></script>
-      
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-      
-        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-      
-        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-      
-        <script src="javascripts/build_guide_v2.js"></script>
       
     
   </body>

@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from buildabatt.geometry_exceptions import GeometryStepError
+from buildabatt.parameter_info import load_presets, load_recipes, parameter_schema
 from buildabatt.parameters import CellParameters
 from buildabatt.pipeline import check, generate
 
@@ -27,6 +28,21 @@ if os.path.exists("site"):
     app.mount("/docs", StaticFiles(directory="site", html=True), name="docs")
 
 # uvicorn app.main:app --reload
+
+# ── UI data: one source for the webapp form, the presets and the docs ──────────
+
+@app.get("/api/schema")
+async def api_schema():
+    """Parameter metadata (labels, units, groups, help, visibility) merged with types and defaults."""
+    return parameter_schema()
+
+@app.get("/api/presets")
+async def api_presets():
+    return load_presets()
+
+@app.get("/api/recipes")
+async def api_recipes():
+    return load_recipes()
 
 @app.post("/wireframe")
 async def wireframe_layout(params: CellParameters):

@@ -50,7 +50,7 @@ for k, (label, rel, color, mirror_y, felt) in enumerate(sequence):
     levels[k] = z0
     place(D / rel, W, H, z0, color, mirror_y=mirror_y)
     if felt:
-        slab(W / 2, H / 2, P["electrode_x"], P["electrode_y"], P["plate_z_flow"], W, H, z0, COLORS["felt"], rough=0.9)
+        slab(W / 2, H / 2, P["electrode_x"], P["electrode_y"], P["electrode_gap"], W, H, z0, COLORS["felt"], rough=0.9)
     if "grommets" in label:
         g = import_stl(D / "grommet/grommet.stl")
         g.data.materials.append(mat(COLORS["grommet"]))

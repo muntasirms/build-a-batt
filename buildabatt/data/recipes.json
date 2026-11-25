@@ -1,0 +1,101 @@
+{
+    "operations": {
+        "set": "Set the field to `value`.",
+        "scale": "Multiply the current value by `by`.",
+        "add": "Add `by` to the current value.",
+        "at_least": "Raise the value to `value` if it is lower.",
+        "at_most": "Lower the value to `value` if it is higher."
+    },
+    "recipes": [
+        {
+            "id": "lower-pressure-drop",
+            "title": "Lower pressure drop",
+            "tag": "Hydraulics",
+            "goal": "Pump less for the same flow rate. A thicker electrode chamber and wider manifolds give the electrolyte more room and spread it across the electrode before it enters the felt.",
+            "changes": [
+                {"key": "electrode_gap", "op": "scale", "by": 1.5, "round": 2, "why": "A thicker flow frame gives a deeper flow path through the electrode."},
+                {"key": "manifold_max_width", "op": "add", "by": 5, "why": "A wider manifold lowers inlet velocity and evens out distribution."},
+                {"key": "distribution_length", "op": "add", "by": 5, "why": "Longer fingers reach into the manifold zone and spread the flow before the electrode."}
+            ],
+            "tradeoff": "A thicker electrode gap raises ohmic resistance, so voltage efficiency drops at the same current density."
+        },
+        {
+            "id": "lower-resistance",
+            "title": "Lower cell resistance",
+            "tag": "Performance",
+            "goal": "Raise power density by shortening the charge-transport path between the current collector and the membrane.",
+            "changes": [
+                {"key": "electrode_gap", "op": "scale", "by": 0.7, "round": 2, "why": "This is the key charge-transport length. A thinner frame also compresses the felt more."},
+                {"key": "rib_thickness", "op": "scale", "by": 1.5, "round": 2, "why": "Wider ribs support the more compressed electrode."}
+            ],
+            "tradeoff": "Pressure drop rises as the gap shrinks. Combine with the pressure-drop recipe if your pump is small."
+        },
+        {
+            "id": "scale-up",
+            "title": "Scale up from a lab cell",
+            "tag": "Size",
+            "goal": "Grow to a 200 mm pilot cell with about 170 cm² of electrode. Ports, bolts and the terminal tab grow with it, so the stack still seals and carries the extra current.",
+            "changes": [
+                {"key": "plate_x", "op": "at_least", "value": 200, "why": "Sets the footprint of every layer."},
+                {"key": "plate_y", "op": "at_least", "value": 200, "why": "Sets the footprint of every layer."},
+                {"key": "electrode_x", "op": "at_least", "value": 130, "why": "The active area. The manifolds need room above and below it."},
+                {"key": "electrode_y", "op": "at_least", "value": 130, "why": "The active area. The manifolds need room above and below it."},
+                {"key": "liquid_port_diameter", "op": "at_least", "value": 10, "why": "More area needs more flow; larger ports keep inlet velocity down."},
+                {"key": "bolt_diameter", "op": "at_least", "value": 6.3, "why": "M6 clearance holes for more clamping force."},
+                {"key": "current_collector_tab_width", "op": "at_least", "value": 30, "why": "A wider tab carries more current without heating."},
+                {"key": "use_hose_barbs", "op": "set", "value": false, "why": "Barbs need a printed or machined end plate, which is harder at this size. Tapped ports take standard fittings."}
+            ],
+            "tradeoff": "Larger cells are harder to keep flat and sealed. Check end plate thickness and bolt count with the clamping recipe."
+        },
+        {
+            "id": "more-cells",
+            "title": "More power, same footprint",
+            "tag": "Stack",
+            "goal": "Add cells in series. Each extra cell adds a pair of flow frames and a separator, divided from the previous cell by a bipolar plate.",
+            "changes": [
+                {"key": "num_cells", "op": "scale", "by": 3, "round": 0, "why": "Stack voltage and total electrode area both scale with the cell count."},
+                {"key": "liquid_port_diameter", "op": "scale", "by": 1.2, "round": 1, "why": "Every cell is fed in parallel through the same ports."}
+            ],
+            "tradeoff": "Cells share the manifolds, so more cells means more shunt-current paths through the electrolyte. A serpentine trunk adds path length to reduce them."
+        },
+        {
+            "id": "desalination",
+            "title": "Desalination (FCDI)",
+            "tag": "Architecture",
+            "goal": "Switch to a 3-stream cell with a middle desalination chamber fed from side ports, for flow capacitive deionization or electrodialysis.",
+            "changes": [
+                {"key": "cell_architecture", "op": "set", "value": "fcdi_3", "why": "Adds the middle chamber, its frame, two membranes and the side ports."},
+                {"key": "electrode_x", "op": "scale", "by": 0.85, "round": 0, "why": "Leaves room at the sides for the middle stream's manifolds."},
+                {"key": "middle_gap", "op": "set", "value": 1.0, "why": "Membrane-to-membrane distance across the middle chamber."},
+                {"key": "middle_manifold_max_width", "op": "set", "value": 8, "why": "6 to 10 mm keeps the trunk clear of the side ports."},
+                {"key": "middle_manifold_min_width", "op": "set", "value": 5, "why": "3 to 6 mm usually works."}
+            ],
+            "tradeoff": "A thinner middle gap lowers resistance but raises pressure drop and the risk of the membranes touching."
+        },
+        {
+            "id": "clamp-large-cell",
+            "title": "Clamp a large cell evenly",
+            "tag": "Mechanical",
+            "goal": "Keep a large cell flat under clamping load so the gaskets seal across the whole face.",
+            "changes": [
+                {"key": "bolts_per_side", "op": "add", "by": 2, "why": "More bolts spread the clamping load more evenly."},
+                {"key": "endplate_z", "op": "at_least", "value": 20, "why": "Resists bowing. Typical: 10 to 20 mm aluminium, 15 to 25 mm acrylic."},
+                {"key": "endplate_x_offset", "op": "at_least", "value": 40, "why": "More room outside the frame for the bolt pattern."},
+                {"key": "endplate_y_offset", "op": "at_least", "value": 40, "why": "More room outside the frame for the bolt pattern."}
+            ],
+            "tradeoff": "Heavier, slower to assemble, and thicker stock costs more to cut."
+        },
+        {
+            "id": "sheet-cut-only",
+            "title": "Make every part by sheet cutting",
+            "tag": "Fabrication",
+            "goal": "Cut the whole stack from flat sheet on a laser, waterjet or die cutter, with no 3D printing.",
+            "changes": [
+                {"key": "manifold_wall_thickness", "op": "set", "value": 0, "why": "Channels cut through the whole frame instead of being pockets."},
+                {"key": "use_hose_barbs", "op": "set", "value": false, "why": "Barbs need a printed or machined end plate. Tap the ports for fittings instead."},
+                {"key": "rib_thickness", "op": "at_least", "value": 1.0, "why": "Very thin ribs may not survive the cutting process."}
+            ],
+            "tradeoff": "Without hose barbs you need threaded fittings; size the port diameter to your fitting's tap drill."
+        }
+    ]
+}

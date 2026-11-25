@@ -25,6 +25,9 @@ buildabatt = "buildabatt.cli:main"
 [tool.setuptools]
 packages = ["buildabatt"]
 
+[tool.setuptools.package-data]
+buildabatt = ["data/*.json", "data/presets/*.json"]
+
 [tool.setuptools.dynamic]
 version = { attr = "buildabatt._version.__version__" }
 

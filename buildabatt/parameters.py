@@ -13,7 +13,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Union
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, PrivateAttr
 
 from buildabatt.diagnostics import emit_warning
 
@@ -22,15 +22,35 @@ __all__ = ["CellParameters", "ParameterSource", "load_parameters", "default_para
 #: Keys the webapp's "Export JSON" button includes that are UI state, not geometry.
 UI_ONLY_KEYS = frozenset({"mirror_concentrate_settings"})
 
+#: Former parameter names -> current names. Old JSON files still load; each old
+#: key is mapped to its new name and reported with an info-level warning.
+RENAMED_KEYS = {
+    "plate_z_flow": "electrode_gap",
+    "middle_frame_thickness": "middle_gap",
+}
+
 
 class CellParameters(BaseModel):
     # Unknown keys are kept (not rejected) so they can be reported as warnings -
     # a misspelled key in a hand-edited JSON otherwise silently does nothing.
     model_config = ConfigDict(extra="allow")
+    _renamed: Dict[str, str] = PrivateAttr(default_factory=dict)
+
+    def __init__(self, **data: Any) -> None:
+        renamed = {}
+        for old, new in RENAMED_KEYS.items():
+            if old in data:
+                value = data.pop(old)
+                data.setdefault(new, value)  # the new name wins if both are given
+                renamed[old] = new
+        super().__init__(**data)
+        self._renamed = renamed
 
     num_cells: int = 1
     cell_architecture: str = "battery"  # "battery", "fcdi_3", "fcdi_4"
-    middle_frame_thickness: float = 1.0
+    # Charge-transport length of the middle (diluate/concentrate) chamber: the
+    # membrane-to-membrane distance ions cross, i.e. the middle frame thickness.
+    middle_gap: float = 1.0
     middle_chamber_pairs: int = 1
 
     # Middle (Stream 3 / Concentrate) Manifold Settings
@@ -52,7 +72,9 @@ class CellParameters(BaseModel):
     diluate_trunk_geometry: Optional[str] = None
     plate_x: float = 200.0
     plate_y: float = 200.0
-    plate_z_flow: float = 1.0
+    # Charge-transport length of each electrode chamber: the current-collector-to-
+    # membrane distance, i.e. the flow frame thickness (and compressed electrode thickness).
+    electrode_gap: float = 1.0
     electrode_x: float = 130.0
     electrode_y: float = 130.0
     manifold_wall_thickness: float = 0.0
@@ -119,7 +141,19 @@ class CellParameters(BaseModel):
         return [k for k in (self.model_extra or {}) if k not in UI_ONLY_KEYS]
 
     def warn_unknown_keys(self) -> None:
-        """Emit an ``unknown_parameter`` warning (with a spelling suggestion) per unrecognised key."""
+        """Emit an ``unknown_parameter`` warning (with a spelling suggestion) per unrecognised key,
+        and a ``renamed_parameter`` info notice per former parameter name that was mapped."""
+        for old, new in self._renamed.items():
+            emit_warning(
+                "renamed_parameter",
+                f"Parameter '{old}' has been renamed to '{new}'; the value was applied to '{new}'. "
+                f"Update your JSON to use '{new}'.",
+                severity="info",
+                category="parameters",
+                step="Parameter Validation",
+                parameter=old,
+                renamed_to=new,
+            )
         known = list(type(self).model_fields)
         for key in self.unknown_keys():
             suggestion = difflib.get_close_matches(key, known, n=1)
