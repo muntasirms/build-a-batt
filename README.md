@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Parametric, manufacturable flow batteries and flow electrochemical reactors.</b><br>
-  Describe a cell in one JSON file. Get every part ready to cut, print and simulate.
+  Describe a cell in one JSON file or use the UI to design around what's available in your workshop. Download every part needed to fabricate and build the flow cell with one click.
 </p>
 
 <p align="center">
@@ -13,20 +13,20 @@
 
 ## Why Build a Batt
 
-We need to scale and deploy electrochemical systems urgently: flow batteries for long-duration storage, and electrochemical reactors for desalination, carbon capture and clean chemical production. That means being able to **prototype them quickly**, both by fabricating real hardware and by simulating it before you build.
+We need to scale and deploy electrochemical systems urgently: flow batteries for long-duration storage, and electrochemical separations and reactors for desalination and clean chemical production. That means being able to **prototype them quickly**, both by fabricating real hardware and by simulating it to hit design or performance benchmarks before you build.
 
-Today, most flow cells are drawn once in a GUI CAD program and then redrawn by hand for every new size, chemistry or fabrication method. Off-the-shelf lab cells cost thousands of dollars, and promising lab-scale results often stall before they reach a size that matters.
+Most flow cells are drawn once in a GUI CAD program and then redrawn every new size, chemistry or fabrication method. Off-the-shelf lab cells cost thousands of dollars, and promising lab-scale results are often hard to translate to larger cells without considerable redesign by hand. Sharing designs means needing to buy the M4 bolts your colleague used to build their cell instead of the M6 you have in your lab.
 
-**Build a Batt makes the whole cell stack a function of its parameters.** Change a dimension and every part (frames, gaskets, membranes, current collectors, end plates and the internal flow domains) regenerates consistently. The result is a stack model you can iterate on very fast, manufacture from flat sheet stock, and share as a single file.
+**Build a Batt is a fully parameterized cell stack for electrochemical flow cells.** Change a parameter and every part (frames, gaskets, bolt diameters, membranes, current collectors, end plates and the internal flow domains) rebuilds consistently. The result is a stack model you can iterate on quickly by simulating parameter sweeps on the , manufacture from flat sheet stock, and share as a single file for others to reproduce.
 
-- **Iterate fast.** Resize the electrode, re-route the manifold, add cells or switch architecture, and download a complete new stack in seconds.
+- **Iterate fast.** Resize the electrode, re-route the manifold, add cells or switch architecture, and download a complete new stack, along with the liquid domain (currently only the domain - simulation files to come).
 - **Build it anywhere.** Parts export as DXF for laser, waterjet or die cutting from sheet stock, and as STEP/STL for 3D printing and CNC. You can make the same design in a garage or at production throughput.
-- **Simulate the same design you build.** The wetted fluid domain of each stream exports as its own geometry, ready to mesh.
-- **Share and reproduce.** A build is one `build_parameters.json`. Publish it next to your performance data and anyone can regenerate the identical cell.
+- **Simulate the same design you build.** The fluid domain of each stream exports as its own geometry, ready to mesh and simulate (with additional simulation files to come)
+- **Share and reproduce.** The design parameters attached to a build is one `build_parameters.json`. Publish it next to your performance data and anyone can regenerate the identical cell, or share with collaborators so they can reproduce your results with the flexibility to adjust the design around their tooling.
 
 > A ~200 cm² single cell can be fabricated by contract sheet cutting for **under $200** in parts. Commercial lab cells a fraction of that size typically cost several thousand.
 
-## See it in action
+## Design with the webapp GUI - or automate design programmatically with the CLI
 
 <p align="center">
   <img src="readme_assets/images/webapp_demo.gif" width="900" alt="The Build a Batt webapp: choosing a preset, editing plate and electrode dimensions with a live wireframe preview, switching cell architecture, generating the assembly and exploding the 3D stack">
@@ -40,15 +40,15 @@ The **webapp** lets you design a cell interactively. Start from a reactor type o
   <img src="readme_assets/images/sizes.png" width="900" alt="Three exploded cells at true relative scale, all from the same parametric design: an 80 mm plate with a 16 cm² electrode and hose barbs, a 200 mm plate with a 169 cm² electrode, and a 400 mm plate with a 900 cm² electrode">
 </p>
 
-The same model spans research-scale cells and large-format stacks. You change the dimensions, not the drawings. Electrode area, port sizes, bolt patterns, gasket offsets, current-collector tabs and hose barbs all follow your parameters and the hardware you actually have. Add cells with bipolar plates to build a stack.
+The same model can span research-scale cells and large-format stacks. Electrode area, port sizes, bolt patterns, gasket offsets, current-collector tabs and plumbing all follow your parameters and the hardware you actually have. Add cells with bipolar plates to build a stack.
 
-## Beyond batteries: multi-stream reactors
+## Beyond batteries: multi-stream reactors for flow capacitive deionization
 
 <p align="center">
   <img src="readme_assets/images/architectures.png" width="900" alt="Exploded cell cores for three architectures: a 2-stream redox flow battery, a 3-stream flow capacitive deionization cell with a middle desalination chamber, and a 4-stream cell with concentrate and diluate chambers between ion-exchange membranes">
 </p>
 
-The cell architecture is a parameter too:
+The cell architecture is a parameter too - build a traditional flow battery/flow cell, or add additional electrolytes for capacitive separations.
 
 | Architecture | Streams | Stack core |
 |---|---|---|
@@ -141,7 +141,7 @@ builds/my_cell/
 └── flow_field_fluid_domain/     wetted volume of each stream, as STEP
 ```
 
-Generation warnings flag designs that still build but probably aren't what you meant: a misspelled parameter, a setting that fell back to a default, a manifold with no room for distribution channels. They're printed by the CLI, returned by the API and saved with every build. See [docs/scripting.md](docs/scripting.md) for the full CLI and API reference.
+Generation warnings flag designs that still build but probably aren't what you meant: a misspelled parameter, a setting that fell back to a default, a manifold with no room for distribution channels. They're printed by the CLI, returned by the API and saved with every build. See [docs/scripting.md](docs/scripting.md) for the full CLI and API reference. Geometries should still be double checked by hand once generated - some parameter sets generate invalid geometries (like intersecting with other electrolyte flows) without throwing errors (slowly catching them though).
 
 Ready-made example builds live in [exampleGeoms/](exampleGeoms/). The *MIT Gen2* and *FBRC Large Format* presets reproduce the dimensions of existing open-hardware cells, the [MIT Gen2 cell](https://chemrxiv.org/doi/full/10.26434/chemrxiv.15002143/v1) and the [FBRC large-format cell](https://codeberg.org/FBRC/RFB-large-format-cell).
 
@@ -152,11 +152,9 @@ Ready-made example builds live in [exampleGeoms/](exampleGeoms/). The *MIT Gen2*
 - **Physics-informed design:** manifold and cell dimensions that adjust automatically to target dimensionless flow and electrochemical correlations *(planned)*
 - **More manifold strategies:** the manifold layer is modular. Bring or design your own pattern ([how](docs/contributing.md))
 
-## Our philosophy on AI
+## AI Philosophy
 
-AI can accelerate digital work enormously: design, analysis, code and simulation. But digital progress is only as valuable as the material benefit it eventually delivers. A better simulation, model or design matters when it becomes hardware that improves people's lives.
-
-Build a Batt exists to shorten that path. It is meant to hasten the transition from small-scale research and digital development to real, manufacturable systems: the bridge between the screen, the lab bench and the world.
+ Admittedly, a lot of this project was built with the assistance of an LLM. LLMs are ultimately a tool, and many tools have costs and tradeoffs associated with them. My lodestar as an engineer is the material benefit a piece of work can eventually deliver - a hammer is only as useful as the house it builds. In this case, accelerated deployment of electrochemical systems through an easier simulation, model or design matters only when it becomes hardware that improves people's lives.
 
 ## Contributing
 
