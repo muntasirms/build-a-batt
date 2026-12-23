@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Parametric, manufacturable flow batteries and flow electrochemical reactors.</b><br>
-  Describe a cell in one JSON file or use the UI to design around what's available in your workshop. Download every part needed to fabricate and build the flow cell with one click at build-a-batt.stygianenergy.com
+  Describe a cell in one JSON file or use the UI to design around what's available in your workshop. Download every part needed to fabricate and build the flow cell with one click at <a href="https://build-a-batt.stygianenergy.com">build-a-batt.stygianenergy.com</a>
 </p>
 
 <p align="center">
